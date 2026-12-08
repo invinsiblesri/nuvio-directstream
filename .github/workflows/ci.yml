@@ -1,0 +1,38 @@
+# Copy this file to `.github/workflows/ci.yml` once your GitHub CLI token has the
+# `workflow` scope:
+#
+#   gh auth refresh -s workflow
+#   mkdir -p .github/workflows
+#   cp docs/ci.yml .github/workflows/ci.yml
+#   git add .github/workflows/ci.yml && git commit -m "ci: run lint, tests, and build" && git push
+#
+# It lives in docs/ because GitHub rejects pushes that add workflow files from a
+# token without that scope.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+        env:
+          HEADERS_ENCRYPTION_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      - run: npm run build
+        env:
+          HEADERS_ENCRYPTION_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
