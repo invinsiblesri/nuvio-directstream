@@ -158,7 +158,17 @@ export async function inspectSavedLink(
     }
   }
 
+  const tmdb = await findTmdbMovieMetadata(link.displayName);
+  const release = parseReleaseName(link.displayName);
+  const cleanedName = sanitizeDisplayName(
+    tmdb?.name ?? shortenReleaseName(link.displayName),
+  );
   const updated = await repository.updateLink(link.libraryId, link.id, {
+    displayName: cleanedName || link.displayName,
+    ...(tmdb?.posterUrl ? { posterUrl: tmdb.posterUrl } : {}),
+    ...(tmdb?.logoUrl ? { logoUrl: tmdb.logoUrl } : {}),
+    ...(tmdb?.backgroundUrl ? { backgroundUrl: tmdb.backgroundUrl } : {}),
+    releaseYear: tmdb?.year ?? release.year ?? link.releaseYear ?? null,
     status: inspection.status,
     statusDetail: inspection.statusDetail,
     httpStatus: inspection.httpStatus,

@@ -175,8 +175,10 @@ codec, source, release-group, or file-extension noise are scraped down. With `TM
 v4 read access token) or `TMDB_API_KEY` (TMDB v3 key), DirectStream looks up matching TMDB movie
 metadata and stores **TMDB poster**, **logo**, backdrop, and release year URLs/values. It links to
 `image.tmdb.org`; it does not rehost artwork. Without TMDB credentials, name cleanup still runs and
-DirectStream uses its fallback artwork. Existing Nuvio per-title artwork cannot be replaced when
-DirectStream is only supplying an additional stream.
+DirectStream uses its fallback artwork. **Existing links can recover/update cleaned titles + TMDB artwork
+by pressing Inspect again on Link Details**; a previously generated poster is not treated as TMDB.
+Existing Nuvio per-title artwork cannot be replaced when DirectStream is only supplying an additional
+stream.
 
 ### Nuvio’s Configure shortcut
 

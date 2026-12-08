@@ -46,6 +46,7 @@ describe("release-name cleanup", () => {
     ["Raja.Rani.2013.1080p.BluRay.x264-[YIFY].mkv", CLEAN_NAME],
     ["Raja_Rani_2013_720p_WEBRip_AAC", CLEAN_NAME],
     ["Raja Rani 2013 1080p BluRay", CLEAN_NAME],
+    ["Raja Rani 2013 [image].mkv", CLEAN_NAME],
   ])("scrapes %s to title + year only", (input, expected) => {
     expect(shortenReleaseName(input)).toBe(expected);
   });
