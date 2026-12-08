@@ -8,6 +8,7 @@ import {
   PAGE_SIZE,
 } from "@/lib/constants";
 import { formatBytes, formatDateUtc, STATUS_LABELS } from "@/lib/format";
+import { playbackFilename, shortenReleaseName } from "@/lib/release-name";
 import { directStreamId, needsProxyOf, playbackModeOf } from "@/lib/links";
 import type { LinkRow } from "@/lib/types";
 import { posterIndexForId } from "@/lib/url";
@@ -67,15 +68,20 @@ function shortDescription(link: LinkRow): string {
 
 export function buildCatalog(links: LinkRow[], origin: string) {
   return {
-    metas: links.map((link) => ({
-      id: directStreamId(link.id),
-      type: "movie",
-      name: link.displayName,
-      poster: posterUrl(origin, link.id),
-      posterShape: "poster",
-      background: backgroundUrl(origin),
-      description: shortDescription(link),
-    })),
+    metas: links.map((link) => {
+      const displayName = shortenReleaseName(link.displayName);
+      return {
+        id: directStreamId(link.id),
+        type: "movie",
+        name: displayName,
+        poster: link.posterUrl ?? posterUrl(origin, link.id),
+        posterShape: "poster",
+        background: link.backgroundUrl ?? backgroundUrl(origin),
+        ...(link.logoUrl ? { logo: link.logoUrl } : {}),
+        ...(link.releaseYear ? { releaseInfo: String(link.releaseYear) } : {}),
+        description: shortDescription(link),
+      };
+    }),
   };
 }
 
@@ -105,9 +111,11 @@ export function buildMeta(link: LinkRow, origin: string) {
     meta: {
       id: directStreamId(link.id),
       type: "movie",
-      name: link.displayName,
-      poster: posterUrl(origin, link.id),
-      background: backgroundUrl(origin),
+      name: shortenReleaseName(link.displayName),
+      poster: link.posterUrl ?? posterUrl(origin, link.id),
+      background: link.backgroundUrl ?? backgroundUrl(origin),
+      ...(link.logoUrl ? { logo: link.logoUrl } : {}),
+      ...(link.releaseYear ? { releaseInfo: String(link.releaseYear) } : {}),
       description: lines.join("\n"),
     },
   };
@@ -183,13 +191,14 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
 
   const stream: AddonStream = {
     name: proxy ? "DirectStream Proxy" : "DirectStream",
-    title: link.displayName,
+    title: shortenReleaseName(link.displayName),
     description: description.join(" · "),
     url,
   };
 
   const hints: NonNullable<typeof stream.behaviorHints> = {};
-  if (link.filename) hints.filename = link.filename;
+  const streamFilename = playbackFilename(link);
+  if (streamFilename) hints.filename = streamFilename;
   if (link.size !== null) hints.videoSize = link.size;
 
   if (link.exposeHeaders && options.exposedHeaders) {

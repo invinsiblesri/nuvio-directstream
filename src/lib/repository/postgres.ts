@@ -34,6 +34,10 @@ interface LinkDbRow {
   header_count: number;
   proxy_enabled: boolean;
   expose_headers: boolean;
+  poster_url?: string | null;
+  logo_url?: string | null;
+  background_url?: string | null;
+  release_year?: number | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -60,6 +64,10 @@ function mapLink(row: LinkDbRow): LinkRow {
     headerCount: Number(row.header_count),
     proxyEnabled: row.proxy_enabled,
     exposeHeaders: row.expose_headers,
+    posterUrl: row.poster_url ?? null,
+    logoUrl: row.logo_url ?? null,
+    backgroundUrl: row.background_url ?? null,
+    releaseYear: row.release_year ?? null,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
@@ -170,12 +178,14 @@ export class PostgresRepository implements Repository {
           id, library_id, original_url, normalized_url_hash, display_name, host,
           status, status_detail, http_status, inspected_at, size, mime,
           range_supported, auth_required, filename, final_host,
-          encrypted_headers, header_count, proxy_enabled, expose_headers
+          encrypted_headers, header_count, proxy_enabled, expose_headers,
+          poster_url, logo_url, background_url, release_year
         ) values (
           $1, $2, $3, $4, $5, $6,
           $7, $8, $9, $10, $11, $12,
           $13, $14, $15, $16,
-          $17, $18, $19, $20
+          $17, $18, $19, $20,
+          $21, $22, $23, $24
         ) returning *`,
         [
           input.id,
@@ -198,6 +208,10 @@ export class PostgresRepository implements Repository {
           input.headerCount,
           input.proxyEnabled,
           input.exposeHeaders,
+          input.posterUrl ?? null,
+          input.logoUrl ?? null,
+          input.backgroundUrl ?? null,
+          input.releaseYear ?? null,
         ],
       );
       return mapLink(result.rows[0]);
@@ -324,6 +338,10 @@ export class PostgresRepository implements Repository {
     if (patch.headerCount !== undefined) add("header_count", patch.headerCount);
     if (patch.proxyEnabled !== undefined) add("proxy_enabled", patch.proxyEnabled);
     if (patch.exposeHeaders !== undefined) add("expose_headers", patch.exposeHeaders);
+    if (patch.posterUrl !== undefined) add("poster_url", patch.posterUrl);
+    if (patch.logoUrl !== undefined) add("logo_url", patch.logoUrl);
+    if (patch.backgroundUrl !== undefined) add("background_url", patch.backgroundUrl);
+    if (patch.releaseYear !== undefined) add("release_year", patch.releaseYear);
 
     values.push(libraryId);
     const libraryIndex = values.length;

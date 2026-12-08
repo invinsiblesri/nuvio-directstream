@@ -168,6 +168,16 @@ Your URL is attached to that Nuvio title/episode and returned as a streaming sou
 downloaded in full, rehosted, or inserted into another addon. Add more URLs by selecting **Add Direct
 Link** again. Return to Nuvio and press **Play** if Nuvio doesn’t start automatically.
 
+### Release naming + TMDB artwork
+
+Saved links are shown with **Title + Year only**: pasted/derived names containing year + quality,
+codec, source, release-group, or file-extension noise are scraped down. With `TMDB_API_TOKEN` (TMDB
+v4 read access token) or `TMDB_API_KEY` (TMDB v3 key), DirectStream looks up matching TMDB movie
+metadata and stores **TMDB poster**, **logo**, backdrop, and release year URLs/values. It links to
+`image.tmdb.org`; it does not rehost artwork. Without TMDB credentials, name cleanup still runs and
+DirectStream uses its fallback artwork. Existing Nuvio per-title artwork cannot be replaced when
+DirectStream is only supplying an additional stream.
+
 ### Nuvio’s Configure shortcut
 
 If Nuvio shows a **Configure** action for DirectStream, click it. It opens:
@@ -196,6 +206,8 @@ signed-in device.
 | `APP_URL` | Recommended | Canonical public origin used in install/manifest URLs and cookie security. |
 | `DATABASE_SSL` | Optional | `auto` (default), `require`, `disable`, `no-verify`. |
 | `PROXY_TIMEOUT_MS` | Optional | Proxy upstream timeout, default `280000`. |
+| `TMDB_API_TOKEN` | Optional | TMDB v4 read access token for Title+Year cleanup, poster, logo, and backdrop. |
+| `TMDB_API_KEY` | Optional | TMDB v3 API key alternative to `TMDB_API_TOKEN`. |
 | `DEV_MEMORY_REPOSITORY` | Local only | `1` enables the in-memory repo in development; ignored everywhere else. |
 | `TEST_DATABASE_URL` | Optional | Enables the Postgres repository contract test. |
 

@@ -50,6 +50,10 @@ export interface LinkRow {
   headerCount: number;
   proxyEnabled: boolean;
   exposeHeaders: boolean;
+  posterUrl?: string | null;
+  logoUrl?: string | null;
+  backgroundUrl?: string | null;
+  releaseYear?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -75,6 +79,10 @@ export interface NewLinkRow {
   headerCount: number;
   proxyEnabled: boolean;
   exposeHeaders: boolean;
+  posterUrl?: string | null;
+  logoUrl?: string | null;
+  backgroundUrl?: string | null;
+  releaseYear?: number | null;
 }
 
 export interface LinkPatch {
@@ -96,6 +104,10 @@ export interface LinkPatch {
   headerCount?: number;
   proxyEnabled?: boolean;
   exposeHeaders?: boolean;
+  posterUrl?: string | null;
+  logoUrl?: string | null;
+  backgroundUrl?: string | null;
+  releaseYear?: number | null;
 }
 
 export interface LibraryStats {

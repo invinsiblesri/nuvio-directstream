@@ -10,6 +10,8 @@ import { sanitizeRequestHeaders } from "@/lib/headers-policy";
 import { inspectUrl } from "@/lib/inspect";
 import { hostForLog, logInfo, logWarn } from "@/lib/logger";
 import type { Repository } from "@/lib/repository/interface";
+import { parseReleaseName, shortenReleaseName } from "@/lib/release-name";
+import { findTmdbMovieMetadata } from "@/lib/tmdb";
 import type {
   AddLinkInput,
   InspectionResult,
@@ -70,9 +72,14 @@ export async function addLink(
   // rejected here, before any bytes are written to the database.
   const inspection = await inspectUrl({ url: url.toString(), headers });
 
-  const displayName = sanitizeDisplayName(
+  const rawDisplayName = sanitizeDisplayName(
     input.displayName || deriveDisplayName(url, inspection.filename),
   );
+  const fallbackName = sanitizeDisplayName(shortenReleaseName(rawDisplayName));
+  const release = parseReleaseName(rawDisplayName);
+  const tmdb = await findTmdbMovieMetadata(rawDisplayName);
+
+  const displayName = sanitizeDisplayName(tmdb?.name ?? fallbackName);
 
   const row = await repository.createLink({
     id,
@@ -95,6 +102,10 @@ export async function addLink(
     headerCount,
     proxyEnabled: Boolean(input.proxyEnabled),
     exposeHeaders: Boolean(input.exposeHeaders),
+    posterUrl: tmdb?.posterUrl ?? null,
+    logoUrl: tmdb?.logoUrl ?? null,
+    backgroundUrl: tmdb?.backgroundUrl ?? null,
+    releaseYear: tmdb?.year ?? release.year,
   });
 
   logInfo("link.added", {
