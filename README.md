@@ -259,16 +259,17 @@ The suite covers:
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 
-Current result: **8 test files, 91 passed, 1 skipped** (the optional Postgres contract test runs when
-`TEST_DATABASE_URL` is set).
+Current result: **8 test files, 91 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+set, the Postgres contract test runs too: **8 files, 92 passed**. GitHub Actions always supplies that
+URL, so CI never skips it.
 
 ### Continuous integration
 
-GitHub Actions runs `npm ci`, `npm run lint`, `npm test`, and `npm run build` on every push to
-`main` and every pull request. The workflow lives at
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`docs/ci.yml`](docs/ci.yml) keeps an
-identical copy for reference. The first run passed in 42 seconds with **91 tests passed, 1 skipped**
-and **11 static pages** generated.
+GitHub Actions runs `npm ci`, `npm run lint`, the migration, `npm test`, and `npm run build` on every
+push to `main` and every pull request. A PostgreSQL 19 service container is attached, so the Postgres
+repository contract test and migration run on every build instead of being skipped. The workflow
+lives at [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`docs/ci.yml`](docs/ci.yml) keeps an
+identical copy for reference.
 
 ## Known limits
 

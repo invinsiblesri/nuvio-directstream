@@ -17,7 +17,10 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Lint | `npm run lint` | no warnings or errors |
 | Tests | `npm test` | 8 files, 91 passed, 1 skipped (optional Postgres test) |
 | Build | `npm run build` | production build succeeded, 11 static pages generated |
-| CI | GitHub Actions `CI` workflow | `verify` job passed in 42s: lint clean, 91 passed / 1 skipped, 11 static pages |
+| CI | GitHub Actions `CI` workflow | `verify` job passed in 42s: lint clean, 11 static pages |
+| Postgres migration | `npm run db:migrate` against real PostgreSQL 19.0 | `0001_init.sql` applied; second run skipped it (idempotent) |
+| Postgres repository | `TEST_DATABASE_URL=... npx vitest run tests/repository.test.ts` | 8 passed, contract test included—no skip |
+| Postgres app persistence | Dev server with `DATABASE_URL` (mode `postgres`) | health `ok`; create library `201`, add link `201 ready`, manifest `200`, catalog contained the link; still present after restarting the server |
 | UI — landing | `/` desktop 1440px and mobile 390px | rendered, no horizontal overflow |
 | UI — configure | `/configure` desktop/mobile, create-library success state | rendered, token shown once, install panel populated |
 | UI — home/dashboard | stats, quick add, recent links, install panel | rendered populated; quick-add form submitted and routed to the new link detail |
@@ -59,9 +62,10 @@ These are honest gaps, not claims. Each needs a human with the listed setup.
    generated URL. Not tested on Android, iOS, Android TV, desktop Nuvio, or a physical device.
 2. **Real playback in Nuvio.** The catalog/meta/stream JSON was verified, and a public MP4 was
    inspected, but no Nuvio player opened a stream. Codec/audio/subtitle compatibility is unknown.
-3. **Real Supabase/Postgres migration.** No connection string was available. The Postgres repository
-   contract test is skipped without `TEST_DATABASE_URL`; `migrations/0001_init.sql` and
-   `scripts/migrate.mjs` were type-checked but not run against a live database.
+3. **Supabase-hosted Postgres specifically.** A real PostgreSQL 19.0 instance (embedded, localhost)
+   was migrated, exercised through the repository contract test, and driven end-to-end through the
+   app, including persistence across a server restart. Supabase's Supavisor pooler modes and TLS
+   settings were not available to test. The same migration and `pg` connection code paths are used.
 4. **Vercel deployment.** Not deployed from this environment. Function duration, response-size, and
    bandwidth limits for the proxy are documented but untested.
 5. **Large-file proxying.** Range behavior was tested against a 1000-byte local origin. No multi-GB
