@@ -238,6 +238,14 @@ export class PostgresRepository implements Repository {
       conditions.push(`(display_name ilike $${values.length} or host ilike $${values.length})`);
     }
 
+    // Fixed identifiers only: the sort value is never interpolated from input.
+    const orderBy =
+      options.sort === "oldest"
+        ? "created_at asc"
+        : options.sort === "name"
+          ? "display_name asc, created_at desc"
+          : "created_at desc";
+
     const where = conditions.join(" and ");
     const countValues = [...values];
     values.push(options.limit, options.offset);
@@ -245,7 +253,7 @@ export class PostgresRepository implements Repository {
     const [countResult, listResult] = await Promise.all([
       this.pool.query<{ total: string }>(`select count(*) as total from links where ${where}`, countValues),
       this.pool.query<LinkDbRow>(
-        `select * from links where ${where} order by created_at desc limit $${values.length - 1} offset $${values.length}`,
+        `select * from links where ${where} order by ${orderBy} limit $${values.length - 1} offset $${values.length}`,
         values,
       ),
     ]);
@@ -270,6 +278,9 @@ export class PostgresRepository implements Repository {
     };
 
     if (patch.displayName !== undefined) add("display_name", patch.displayName);
+    if (patch.originalUrl !== undefined) add("original_url", patch.originalUrl);
+    if (patch.normalizedUrlHash !== undefined) add("normalized_url_hash", patch.normalizedUrlHash);
+    if (patch.host !== undefined) add("host", patch.host);
     if (patch.status !== undefined) add("status", patch.status);
     if (patch.statusDetail !== undefined) add("status_detail", patch.statusDetail);
     if (patch.httpStatus !== undefined) add("http_status", patch.httpStatus);

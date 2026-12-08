@@ -117,7 +117,18 @@ export class MemoryRepository implements Repository {
           link.host.toLowerCase().includes(query)
         );
       })
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => {
+        if (options.sort === "name") {
+          const byName = a.displayName.localeCompare(b.displayName, "en", {
+            sensitivity: "base",
+          });
+          return byName !== 0 ? byName : b.createdAt.getTime() - a.createdAt.getTime();
+        }
+        if (options.sort === "oldest") {
+          return a.createdAt.getTime() - b.createdAt.getTime();
+        }
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
 
     const page = filtered.slice(options.offset, options.offset + options.limit);
     return { links: page.map(cloneLink), total: filtered.length };

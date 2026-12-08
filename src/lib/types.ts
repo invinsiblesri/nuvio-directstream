@@ -69,6 +69,9 @@ export interface NewLinkRow {
 
 export interface LinkPatch {
   displayName?: string;
+  originalUrl?: string;
+  normalizedUrlHash?: string;
+  host?: string;
   status?: LinkStatus;
   statusDetail?: string | null;
   httpStatus?: number | null;
@@ -93,11 +96,14 @@ export interface LibraryStats {
   withHeaders: number;
 }
 
+export type LinkSort = "recent" | "oldest" | "name";
+
 export interface LinkListOptions {
   limit: number;
   offset: number;
   status?: LinkStatus;
   query?: string;
+  sort?: LinkSort;
 }
 
 export interface RateLimitResult {
@@ -130,6 +136,7 @@ export interface AddLinkInput {
 }
 
 export interface UpdateLinkInput {
+  url?: string;
   displayName?: string;
   headers?: Record<string, string> | null;
   proxyEnabled?: boolean;

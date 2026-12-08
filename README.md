@@ -14,6 +14,10 @@ stays on your storage — this app stores links and metadata, not bytes.
 
 ![DirectStream landing page](docs/screenshot-landing.png)
 
+| My Library | Help &amp; diagnostics |
+| --- | --- |
+| ![My Library](docs/screenshot-library.png) | ![Help &amp; diagnostics](docs/screenshot-help.png) |
+
 ---
 
 ## Contents
@@ -40,16 +44,18 @@ stays on your storage — this app stores links and metadata, not bytes.
 3. **Install in Nuvio.** Add the token-scoped manifest URL once per device. Your saved links appear
    in the **Direct Links** catalog.
 
-Six screens ship in this repo:
+Six product screens ship in this repo, plus the public landing and configure pages:
 
 | Screen | Path | Purpose |
 | --- | --- | --- |
 | Landing | `/` | Product overview, security model, honest limits |
 | Configure | `/configure` | Create a library or sign in with an existing token |
-| Dashboard | `/dashboard` | Catalog list, search, status filter, install panel, empty/error/loading states |
-| Add link | `/dashboard/links/new` | URL, display name, connection test, headers, playback mode |
-| Link detail | `/dashboard/links/[id]` | Inspection facts, edit playback setup, inspect again, delete |
+| Home / Dashboard | `/dashboard` | Stats, quick add, recent links, install panel, empty/error/loading states |
+| My Library | `/dashboard/library` | Search, status filter, sort by date or name, pagination |
+| Add Direct Link | `/dashboard/links/new` | URL, display name, connection test, headers, playback mode |
+| Link Details | `/dashboard/links/[id]` | Inspection facts, edit playback setup, inspect again, delete |
 | Settings | `/dashboard/settings` | Install URL, health checks, rotate token, sign out |
+| Help / Diagnostics | `/dashboard/help` | Deployment health, endpoint check, URL tester, status glossary |
 
 The UI is mobile-first, has no horizontal overflow at 390px, and every control is wired to a real
 API route.
@@ -187,7 +193,7 @@ Config API (cookie or `Authorization: Bearer <token>`):
 | `GET` | `/api/library/install` | Rehydrate install URL + deep link |
 | `POST` | `/api/library/rotate` | Rotate the token, return the new one once |
 | `POST` | `/api/library/logout` | Clear the cookie |
-| `GET/POST` | `/api/links` | List (paginated/search/filter) or add a link |
+| `GET/POST` | `/api/links` | List (paginated/search/filter/sort) or add a link |
 | `GET/PATCH/DELETE` | `/api/links/[id]` | Read, update, delete |
 | `POST` | `/api/links/[id]/inspect` | Re-inspect an existing link |
 | `POST` | `/api/test-link` | Inspect without saving |
@@ -253,7 +259,7 @@ The suite covers:
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 
-Current result: **7 test files, 80 passed, 1 skipped** (the optional Postgres contract test runs when
+Current result: **8 test files, 91 passed, 1 skipped** (the optional Postgres contract test runs when
 `TEST_DATABASE_URL` is set).
 
 ## Known limits

@@ -94,6 +94,37 @@ describe("repository contract (memory implementation)", () => {
     expect(page.links).toHaveLength(1);
   });
 
+  it("sorts by name and by creation date", async () => {
+    const repository = new MemoryRepository();
+    const library = await repository.createLibrary("hash-a");
+
+    for (const displayName of ["Charlie", "Alpha", "Bravo"]) {
+      await repository.createLink(row(library.id, { displayName }));
+      await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+
+    const byName = await repository.listLinks(library.id, {
+      limit: 10,
+      offset: 0,
+      sort: "name",
+    });
+    expect(byName.links.map((link) => link.displayName)).toEqual(["Alpha", "Bravo", "Charlie"]);
+
+    const newest = await repository.listLinks(library.id, {
+      limit: 10,
+      offset: 0,
+      sort: "recent",
+    });
+    expect(newest.links.map((link) => link.displayName)).toEqual(["Bravo", "Alpha", "Charlie"]);
+
+    const oldest = await repository.listLinks(library.id, {
+      limit: 10,
+      offset: 0,
+      sort: "oldest",
+    });
+    expect(oldest.links.map((link) => link.displayName)).toEqual(["Charlie", "Alpha", "Bravo"]);
+  });
+
   it("updates and deletes a link only inside its own library", async () => {
     const repository = new MemoryRepository();
     const owner = await repository.createLibrary("hash-a");

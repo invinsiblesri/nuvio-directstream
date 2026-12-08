@@ -5,7 +5,7 @@ import {
   MAX_URL_LENGTH,
 } from "@/lib/constants";
 import { ValidationError } from "@/lib/errors";
-import type { LinkStatus } from "@/lib/types";
+import type { LinkSort, LinkStatus } from "@/lib/types";
 
 export const sessionSchema = z.object({
   token: z.string().min(1).max(256),
@@ -23,6 +23,7 @@ export const addLinkSchema = z
 
 export const updateLinkSchema = z
   .object({
+    url: z.string().min(1).max(MAX_URL_LENGTH).optional(),
     displayName: z.string().max(MAX_DISPLAY_NAME_LENGTH).optional(),
     headers: z.record(z.string(), z.string()).nullable().optional(),
     proxyEnabled: z.boolean().optional(),
@@ -31,6 +32,7 @@ export const updateLinkSchema = z
   .strict()
   .refine(
     (value) =>
+      value.url !== undefined ||
       value.displayName !== undefined ||
       value.headers !== undefined ||
       value.proxyEnabled !== undefined ||
@@ -55,11 +57,14 @@ const statusValues: LinkStatus[] = [
   "unknown",
 ];
 
+const sortValues: LinkSort[] = ["recent", "oldest", "name"];
+
 export interface ListQuery {
   page: number;
   limit: number;
   status?: LinkStatus;
   query?: string;
+  sort: LinkSort;
 }
 
 export function parseListQuery(searchParams: URLSearchParams): ListQuery {
@@ -77,7 +82,11 @@ export function parseListQuery(searchParams: URLSearchParams): ListQuery {
 
   const query = searchParams.get("q")?.trim().slice(0, 100) || undefined;
 
-  return { page, limit, status, query };
+  const rawSort = searchParams.get("sort");
+  const sort =
+    rawSort && sortValues.includes(rawSort as LinkSort) ? (rawSort as LinkSort) : "recent";
+
+  return { page, limit, status, query, sort };
 }
 
 export async function parseJsonBody<T>(

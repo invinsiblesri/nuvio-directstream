@@ -7,7 +7,9 @@ import {
   AlertTriangle,
   ArrowUpRight,
   BookOpen,
+  Film,
   LayoutGrid,
+  LifeBuoy,
   LogOut,
   Menu,
   Plus,
@@ -24,9 +26,11 @@ import { api } from "@/lib/client/api";
 import { formatDateUtc } from "@/lib/format";
 
 const NAV = [
-  { href: "/dashboard", label: "Library", icon: LayoutGrid, exact: true },
-  { href: "/dashboard/links/new", label: "Add a link", icon: Plus },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", label: "Home", icon: LayoutGrid, exact: true },
+  { href: "/dashboard/library", label: "My Library", icon: Film, exact: true },
+  { href: "/dashboard/links/new", label: "Add a link", icon: Plus, exact: true },
+  { href: "/dashboard/help", label: "Help & diagnostics", icon: LifeBuoy, exact: true },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings, exact: true },
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

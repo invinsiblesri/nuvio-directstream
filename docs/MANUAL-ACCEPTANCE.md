@@ -1,9 +1,9 @@
 # Manual acceptance
 
 This file separates what was actually executed in the build environment from what still needs a
-human, a real Nuvio client, or real hosting. The formal six-page `SPEC.md` and its section 12 test
-list were **not supplied** during this build, so the matrix below is derived from the written
-requirements. Re-check it against the spec if the spec arrives.
+human, a real Nuvio client, or real hosting. The UI/test prompt that defines the six product pages
+(Home/Dashboard, Add Direct Link, My Library, Link Details, Settings, Help/Diagnostics) and the
+section 12 test list arrived after the first build; the matrix below was re-checked against it.
 
 Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, development server with
 `DEV_MEMORY_REPOSITORY=1` (no real Postgres), 2026-12-08.
@@ -15,13 +15,15 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Toolchain | `npm install` | 422 packages installed |
 | Static checks | `npx tsc --noEmit` | exit 0 |
 | Lint | `npm run lint` | no warnings or errors |
-| Tests | `npm test` | 7 files, 80 passed, 1 skipped (optional Postgres test) |
-| Build | `npm run build` | production build succeeded, 9 static pages generated |
+| Tests | `npm test` | 8 files, 91 passed, 1 skipped (optional Postgres test) |
+| Build | `npm run build` | production build succeeded, 11 static pages generated |
 | UI — landing | `/` desktop 1440px and mobile 390px | rendered, no horizontal overflow |
 | UI — configure | `/configure` desktop/mobile, create-library success state | rendered, token shown once, install panel populated |
-| UI — dashboard | empty and populated catalog, search/status controls | rendered, install panel, empty state, pagination layout |
-| UI — add link | `/dashboard/links/new` desktop/mobile, header editor, mode picker | rendered with disabled modes until headers exist |
-| UI — detail | populated link, 404 state | inspection facts, edit form, danger zone, error state |
+| UI — home/dashboard | stats, quick add, recent links, install panel | rendered populated; quick-add form submitted and routed to the new link detail |
+| UI — my library | `/dashboard/library` search, status filter, sort, pagination | rendered; sort by name issued the expected API query and reordered results |
+| UI — help/diagnostics | `/dashboard/help` health, endpoint check, test-link tool, glossary | health rendered; manifest/catalog check and live URL test succeeded |
+| UI — add link | `/dashboard/links/new` desktop/mobile, Paste/Clear, header editor, mode picker | rendered with disabled modes until headers exist; Paste and Clear wired; clipboard API surfaced when available |
+| UI — detail | populated link, 404 state, source-URL edit, quick actions | inspection facts, edit form re-inspected on URL change, Open/Copy/Copy playback actions, danger zone, error state |
 | UI — settings | identity, install, health, rotate, sign out | rendered; health showed memory preview |
 | Real inspection | Added `https://media.w3.org/2010/05/sintel/trailer.mp4` through the running app | `201`, status `ready`, `video/mp4`, 4.17 MB, host `media.w3.org` |
 | Session | Create library via UI | httpOnly cookie set; dashboard authenticated |
@@ -41,7 +43,9 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Redirect to private address blocked, max 5 hops, HTTPS→HTTP downgrade | `tests/ssrf.test.ts`, `tests/inspect.test.ts` |
 | Header encryption round-trip, tamper, AAD binding, wrong key | `tests/headers-crypto.test.ts` |
 | Stored headers never leaked by API/stream/meta/logs | `tests/addon.test.ts`, `tests/headers-crypto.test.ts` |
-| Inspection statuses, capped reads, log redaction | `tests/inspect.test.ts` |
+| Inspection statuses, capped reads, log redaction, missing Content-Length, HEAD fallback | `tests/inspect.test.ts` |
+| Duplicate URL, malformed JSON, non-http(s) scheme, malformed link ID, missing DB (503), cross-library access | `tests/api.test.ts` |
+| Catalog sort by newest/oldest/name | `tests/repository.test.ts` |
 | Proxy Range 206, HEAD, rate limit, header stripping | `tests/proxy.test.ts` |
 | Add → catalog → meta → stream integration | `tests/addon.test.ts` |
 | Repository behavior | `tests/repository.test.ts` (memory), optional Postgres contract test |
@@ -96,5 +100,6 @@ Use a staging deployment with a real Postgres database.
    `206` responses.
 9. Re-inspect the link; confirm metadata updates and header values remain hidden in the UI/API.
 10. Rotate the token; confirm the old install URL 404s and the new one installs.
-11. Delete the link; confirm it disappears from the catalog/meta/stream routes.
-12. Run `npm run lint`, `npm test`, and `npm run build` on a clean checkout.
+11. Open **Help & diagnostics**; run the endpoint check and test an authorized URL.
+12. Delete the link; confirm it disappears from the catalog/meta/stream routes.
+13. Run `npm run lint`, `npm test`, and `npm run build` on a clean checkout.

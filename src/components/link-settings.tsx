@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Copy,
   Eye,
   FlaskConical,
   RefreshCw,
@@ -36,6 +37,7 @@ export function LinkSettings({
   const toast = useToast();
 
   const [displayName, setDisplayName] = useState(link.displayName);
+  const [sourceUrl, setSourceUrl] = useState(link.originalUrl);
   const [mode, setMode] = useState<PlaybackMode>(modeFromFlags(link));
   const [replaceHeaders, setReplaceHeaders] = useState(false);
   const [rows, setRows] = useState<HeaderRow[]>([newHeaderRow()]);
@@ -51,6 +53,7 @@ export function LinkSettings({
 
   useEffect(() => {
     setDisplayName(link.displayName);
+    setSourceUrl(link.originalUrl);
     setMode(modeFromFlags(link));
     setReplaceHeaders(false);
     setRows([newHeaderRow()]);
@@ -59,6 +62,21 @@ export function LinkSettings({
   async function save() {
     if (!displayName.trim()) {
       setError("The display name cannot be empty.");
+      return;
+    }
+    const trimmedUrl = sourceUrl.trim();
+    if (!trimmedUrl) {
+      setError("The source URL cannot be empty.");
+      return;
+    }
+    try {
+      const parsedUrl = new URL(trimmedUrl);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        setError("Only http and https URLs are supported.");
+        return;
+      }
+    } catch {
+      setError("That does not look like a valid URL.");
       return;
     }
     if (replaceHeaders && parsed.error) {
@@ -73,6 +91,7 @@ export function LinkSettings({
     try {
       const result = await api.updateLink(link.id, {
         displayName: displayName.trim(),
+        ...(trimmedUrl !== link.originalUrl ? { url: trimmedUrl } : {}),
         proxyEnabled: flags.proxyEnabled,
         exposeHeaders: flags.exposeHeaders,
         ...(replaceHeaders ? { headers: parsed.headers } : {}),
@@ -166,6 +185,22 @@ export function LinkSettings({
         </div>
 
         <div className="mt-4 space-y-4">
+          <Field
+            label="Source URL"
+            htmlFor="edit-url"
+            hint="Changing the URL re-inspects it. Duplicate URLs are rejected inside this library."
+          >
+            <Input
+              id="edit-url"
+              value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              inputMode="url"
+              className="font-mono text-xs"
+            />
+          </Field>
+
           <Field label="Display name" htmlFor="edit-name" hint="Shown in the Nuvio catalog and player.">
             <Input
               id="edit-name"
@@ -285,13 +320,54 @@ export function LinkSettings({
 }
 
 export function QuickActions({ link }: { link: LinkDto }) {
+  const toast = useToast();
+
+  async function copyText(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error("Clipboard unavailable", "Your browser blocked clipboard access.");
+    }
+  }
+
+  async function copyPlaybackUrl() {
+    if (link.playbackMode === "inspect_only") {
+      toast.info("No playback URL", "This link is set to inspect only.");
+      return;
+    }
+    if (link.playbackMode !== "proxy") {
+      await copyText(link.originalUrl, "Playback URL");
+      return;
+    }
+    try {
+      const { installUrl } = await api.getInstall();
+      const base = installUrl.replace(/\/manifest\.json$/, "");
+      await copyText(`${base}/play/${link.id}`, "Playback URL");
+    } catch {
+      toast.error("Could not build the playback URL", "Reload the page and try again.");
+    }
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" icon={Eye} onClick={() => window.open(link.originalUrl, "_blank", "noopener,noreferrer")}>
+      <Button
+        variant="secondary"
+        icon={Eye}
+        onClick={() => window.open(link.originalUrl, "_blank", "noopener,noreferrer")}
+      >
         Open source
       </Button>
-      <Button variant="ghost" icon={FlaskConical} onClick={() => void navigator.clipboard.writeText(link.originalUrl)}>
+      <Button variant="ghost" icon={Copy} onClick={() => void copyText(link.originalUrl, "Original URL")}>
         Copy URL
+      </Button>
+      <Button
+        variant="ghost"
+        icon={FlaskConical}
+        onClick={() => void copyPlaybackUrl()}
+        disabled={link.playbackMode === "inspect_only"}
+      >
+        Copy playback URL
       </Button>
     </div>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  ClipboardPaste,
   FlaskConical,
   Link2,
   Save,
@@ -68,6 +69,25 @@ export function LinkComposer() {
       return false;
     }
     return true;
+  }
+
+  async function pasteFromClipboard() {
+    if (!navigator.clipboard?.readText) {
+      toast.error("Clipboard unavailable", "Paste the URL with Ctrl+V instead.");
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        toast.info("Clipboard is empty", "Copy a direct media URL first.");
+        return;
+      }
+      setUrl(text.trim());
+      setInspection(null);
+      setError(null);
+    } catch {
+      toast.error("Clipboard blocked", "Your browser blocked clipboard access. Paste with Ctrl+V.");
+    }
   }
 
   async function testConnection() {
@@ -151,19 +171,41 @@ export function LinkComposer() {
                 htmlFor="link-url"
                 hint="A single file (MP4, WebM, MKV, …) or a direct stream URL. Web pages and HLS manifests are classified honestly, not promised to work."
               >
-                <Input
-                  id="link-url"
-                  value={url}
-                  onChange={(event) => {
-                    setUrl(event.target.value);
-                    setInspection(null);
-                  }}
-                  placeholder="https://cdn.example.com/movies/my-film.mp4"
-                  autoComplete="off"
-                  spellCheck={false}
-                  inputMode="url"
-                  className="font-mono text-[13px]"
-                />
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="link-url"
+                    value={url}
+                    onChange={(event) => {
+                      setUrl(event.target.value);
+                      setInspection(null);
+                    }}
+                    placeholder="https://cdn.example.com/movies/my-film.mp4"
+                    autoComplete="off"
+                    spellCheck={false}
+                    inputMode="url"
+                    className="font-mono text-[13px]"
+                  />
+                  <Button
+                    variant="secondary"
+                    icon={ClipboardPaste}
+                    onClick={() => void pasteFromClipboard()}
+                    className="shrink-0"
+                  >
+                    Paste
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setUrl("");
+                      setInspection(null);
+                      setError(null);
+                    }}
+                    disabled={!url && !inspection}
+                    className="shrink-0"
+                  >
+                    Clear
+                  </Button>
+                </div>
               </Field>
 
               <Field

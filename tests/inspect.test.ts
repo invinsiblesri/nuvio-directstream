@@ -40,6 +40,12 @@ function route(request: IncomingMessage, response: ServerResponse): void {
     return;
   }
 
+  if (path === "/nolength") {
+    response.writeHead(200, { "Content-Type": "video/mp4" });
+    response.end(isHead ? undefined : Buffer.alloc(10));
+    return;
+  }
+
   if (path === "/hls.m3u8") {
     response.writeHead(200, { "Content-Type": "application/vnd.apple.mpegurl" });
     response.end("#EXTM3U");
@@ -198,6 +204,14 @@ describe("media inspection", () => {
     const result = await inspectUrl({ url: `${server.origin}/hls.m3u8` });
     expect(result.status).toBe("possibly_compatible");
     expect(result.statusDetail).toMatch(/unverified/i);
+  });
+
+  it("accepts a response without Content-Length and reports size as unknown", async () => {
+    const result = await inspectUrl({ url: `${server.origin}/nolength` });
+    expect(result.status).toBe("ready");
+    expect(result.mime).toBe("video/mp4");
+    expect(result.size).toBeNull();
+    expect(result.httpStatus).toBe(200);
   });
 
   it("falls back to a ranged GET when HEAD is rejected", async () => {

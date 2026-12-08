@@ -175,6 +175,19 @@ export async function updateSavedLink(
 
   const patch: Parameters<Repository["updateLink"]>[2] = {};
   let headersChanged = false;
+  let urlChanged = false;
+
+  if (input.url !== undefined) {
+    const { url, hash } = normalizeUrlForHash(input.url);
+    if (hash !== existing.normalizedUrlHash) {
+      const duplicate = await repository.findLinkByUrlHash(libraryId, hash);
+      if (duplicate && duplicate.id !== existing.id) throw new DuplicateLinkError();
+      patch.originalUrl = url.toString();
+      patch.normalizedUrlHash = hash;
+      patch.host = url.host;
+      urlChanged = true;
+    }
+  }
 
   if (input.displayName !== undefined) {
     const name = sanitizeDisplayName(input.displayName);
@@ -226,7 +239,7 @@ export async function updateSavedLink(
   const updated = await repository.updateLink(libraryId, id, patch);
   if (!updated) return null;
 
-  if (headersChanged) {
+  if (headersChanged || urlChanged) {
     return inspectSavedLink(repository, updated);
   }
 

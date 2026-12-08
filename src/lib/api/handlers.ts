@@ -228,6 +228,7 @@ export async function listLinksHandler(
     offset,
     status: query.status,
     query: query.query,
+    sort: query.sort,
   });
 
   return apiJson({

@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
-  ExternalLink,
   FileVideo2,
   HardDrive,
   Link2,
@@ -20,7 +19,7 @@ import {
 } from "lucide-react";
 import { api, ApiClientError, type LinkDto } from "@/lib/client/api";
 import { Badge, Banner, Button, CopyButton, PlaybackBadge, Skeleton, StatusPill } from "@/components/ui";
-import { LinkSettings } from "@/components/link-settings";
+import { LinkSettings, QuickActions } from "@/components/link-settings";
 import { formatBytes, formatDateUtc, formatRelativeTime, STATUS_LABELS } from "@/lib/format";
 import { useLibrary } from "@/components/library-provider";
 
@@ -138,19 +137,9 @@ export default function LinkDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to library
         </Link>
-        <div className="flex items-center gap-2">
-          <Badge tone="neutral" className="hidden sm:inline-flex">
-            <span className="font-mono text-[10px]">{link.id.slice(0, 8)}</span>
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={ExternalLink}
-            onClick={() => window.open(link.originalUrl, "_blank", "noopener,noreferrer")}
-          >
-            Open source
-          </Button>
-        </div>
+        <Badge tone="neutral" className="hidden sm:inline-flex">
+          <span className="font-mono text-[10px]">{link.id.slice(0, 8)}</span>
+        </Badge>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-6">
@@ -216,6 +205,9 @@ export default function LinkDetailPage() {
                 {link.originalUrl}
               </p>
               <CopyButton value={link.originalUrl} label="" copiedLabel="" variant="ghost" size="sm" className="shrink-0 px-2" />
+            </div>
+            <div className="mt-3">
+              <QuickActions link={link} />
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import type {
   InspectionResult,
   LibraryStats,
+  LinkSort,
   LinkStatus,
   PlaybackMode,
 } from "@/lib/types";
@@ -186,12 +187,14 @@ export const api = {
     limit?: number;
     status?: LinkStatus | "";
     q?: string;
+    sort?: LinkSort;
   } = {}) => {
     const search = new URLSearchParams();
     if (params.page) search.set("page", String(params.page));
     if (params.limit) search.set("limit", String(params.limit));
     if (params.status) search.set("status", params.status);
     if (params.q) search.set("q", params.q);
+    if (params.sort) search.set("sort", params.sort);
     const suffix = search.toString() ? `?${search.toString()}` : "";
     return request<LinksResponse>(`/api/links${suffix}`);
   },
@@ -213,6 +216,7 @@ export const api = {
   updateLink: (
     id: string,
     input: {
+      url?: string;
       displayName?: string;
       headers?: Record<string, string> | null;
       proxyEnabled?: boolean;
