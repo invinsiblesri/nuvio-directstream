@@ -205,8 +205,9 @@ export const api = {
     headers?: Record<string, string>;
     proxyEnabled?: boolean;
     exposeHeaders?: boolean;
+    reuseExisting?: boolean;
   }) =>
-    request<{ link: LinkDto }>("/api/links", {
+    request<{ link: LinkDto; reused?: boolean }>("/api/links", {
       method: "POST",
       body: JSON.stringify(input),
     }),

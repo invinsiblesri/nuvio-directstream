@@ -21,7 +21,7 @@ import {
 } from "@/lib/api/validation";
 import { inspectionToDto, linkToDto } from "@/lib/api/dto";
 import { buildInstallUrls } from "@/lib/install";
-import { addLink, deleteSavedLink, inspectSavedLink, updateSavedLink } from "@/lib/links";
+import { addLink, addOrReuseLink, deleteSavedLink, inspectSavedLink, updateSavedLink } from "@/lib/links";
 import {
   getRepository,
   isDatabaseConfigured,
@@ -256,9 +256,14 @@ export async function createLinkHandler(
   await enforceRateLimit(repository!, `add-ip:${clientIpHash(request)}`, 60, 3600);
 
   const input = await parseJsonBody(request, addLinkSchema);
-  const link = await addLink(repository!, auth.library.id, input);
+  const result = input.reuseExisting
+    ? await addOrReuseLink(repository!, auth.library.id, input)
+    : { link: await addLink(repository!, auth.library.id, input), reused: false };
 
-  return apiJson({ link: linkToDto(link) }, 201);
+  return apiJson(
+    { link: linkToDto(result.link), reused: result.reused },
+    result.reused ? 200 : 201,
+  );
 }
 
 export async function addTitleStreamHandler(

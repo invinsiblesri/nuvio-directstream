@@ -18,6 +18,7 @@ export const addLinkSchema = z
     headers: z.record(z.string(), z.string()).optional(),
     proxyEnabled: z.boolean().optional().default(false),
     exposeHeaders: z.boolean().optional().default(false),
+    reuseExisting: z.boolean().optional().default(false),
   })
   .strict();
 

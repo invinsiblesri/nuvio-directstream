@@ -150,6 +150,36 @@ describe("config API validation and authorization", () => {
     expect(body.error.code).toBe("duplicate_link");
   });
 
+  it("reuses an existing normalized URL when reuseExisting is requested", async () => {
+    const { repository, token, library } = await setupLibrary();
+    const { hash } = normalizeUrlForHash("https://cdn.example/movie.mp4?b=2&a=1");
+    const existing = await repository.createLink(
+      storedLink(library.id, {
+        normalizedUrlHash: hash,
+        originalUrl: "https://cdn.example/movie.mp4?a=1&b=2",
+      }),
+    );
+
+    const response = await endpoint(() =>
+      createLinkHandler(
+        request("/api/links", {
+          method: "POST",
+          token,
+          body: JSON.stringify({
+            url: "https://cdn.example/movie.mp4?a=1&b=2",
+            reuseExisting: true,
+          }),
+        }),
+        repository,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { reused?: boolean; link: { id: string } };
+    expect(body.reused).toBe(true);
+    expect(body.link.id).toBe(existing.id);
+  });
+
   it("does not let one library read or delete another library's links", async () => {
     const { repository, token: tokenA, library: libraryA } = await setupLibrary();
     const tokenB = generateToken();

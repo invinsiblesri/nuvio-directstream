@@ -177,8 +177,12 @@ metadata and stores **TMDB poster**, **logo**, backdrop, and release year URLs/v
 `image.tmdb.org`; it does not rehost artwork. Without TMDB credentials, name cleanup still runs and
 DirectStream uses its fallback artwork. **Existing links can recover/update cleaned titles + TMDB artwork
 by pressing Inspect again on Link Details**; a previously generated poster is not treated as TMDB.
-Existing Nuvio per-title artwork cannot be replaced when DirectStream is only supplying an additional
-stream.
+TMDB **Cast + Crew** are emitted for Nuvio `cast`, `director`, `writer`, `app_extras`, and `crew`,
+including Director, Writer/Screenplay/Story, Producer, Editor, Composer, Cinematography, Art,
+Costume, Sound, Stunt, Casting, and related credits when TMDB has them. Release tags including
+**DS4k** (4K downscaled), **RM4K** (4K remaster in 1080p), HEVC/x265/H.265, 10-bit, 4K, BluRay,
+WEB-DL, and similar noise are scraped from title names. Existing Nuvio per-title artwork cannot be
+replaced when DirectStream is only supplying an additional stream.
 
 ### Nuvio’s Configure shortcut
 
@@ -276,7 +280,7 @@ Config API (cookie or `Authorization: Bearer <token>`):
 | `GET` | `/api/library/install` | Rehydrate install URL + deep link |
 | `POST` | `/api/library/rotate` | Rotate the token, return the new one once |
 | `POST` | `/api/library/logout` | Clear the cookie |
-| `GET/POST` | `/api/links` | List (paginated/search/filter/sort) or add a link |
+| `GET/POST` | `/api/links` | List (paginated/search/filter/sort), add a link, or reuse an existing normalized URL with `reuseExisting: true` (`200` + `reused: true`) |
 | `GET/PATCH/DELETE` | `/api/links/[id]` | Read, update, delete |
 | `POST` | `/api/links/[id]/inspect` | Re-inspect an existing link |
 | `POST` | `/api/test-link` | Inspect without saving |
@@ -342,8 +346,8 @@ The suite covers:
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 
-Current result: **10 test files, 103 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
-set, the Postgres contract test runs too: **10 files, 104 passed**. GitHub Actions always supplies that
+Current result: **10 test files, 107 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+set, the Postgres contract test runs too: **10 files, 108 passed**. GitHub Actions always supplies that
 URL, so CI never skips it.
 
 ### Continuous integration
@@ -361,6 +365,9 @@ identical copy for reference.
 - Signed URLs expire. Re-test and replace them when the origin starts returning 404/410.
 - The compatibility proxy is subject to hosting bandwidth and duration limits.
 - HLS/DASH manifests are classified honestly but not rewritten or fully validated.
+- The addon supplies the original stream URL (or the optional range-streaming proxy); it does not
+  transcode. x265/HEVC 10-bit, 4K/HDR/Dolby Vision, AV1, and unusual audio/containers therefore
+  depend on the Nuvio player engine, device hardware/OS decoders, display, and source compatibility.
 - Real-device Nuvio playback and real large-file proxying are listed as manual acceptance items in
   [docs/MANUAL-ACCEPTANCE.md](docs/MANUAL-ACCEPTANCE.md).
 

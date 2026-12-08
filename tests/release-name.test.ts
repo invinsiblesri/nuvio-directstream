@@ -47,6 +47,8 @@ describe("release-name cleanup", () => {
     ["Raja_Rani_2013_720p_WEBRip_AAC", CLEAN_NAME],
     ["Raja Rani 2013 1080p BluRay", CLEAN_NAME],
     ["Raja Rani 2013 [image].mkv", CLEAN_NAME],
+    ["Raja Rani DS4k HEVC x265 10bit 4K 2013", CLEAN_NAME],
+    ["The.Amazing.Spider-Man.2012.RM4K.Edition.1080p.BluRay", "The Amazing Spider-Man 2012"],
   ])("scrapes %s to title + year only", (input, expected) => {
     expect(shortenReleaseName(input)).toBe(expected);
   });
@@ -82,6 +84,47 @@ describe("TMDB artwork and metadata output", () => {
       background: item.backgroundUrl,
       releaseInfo: "2013",
     });
+  });
+
+  it("emits Nuvio cast + crew fields and app_extras when TMDB metadata is available", () => {
+    const metadata = {
+      name: CLEAN_NAME,
+      year: 2013,
+      posterUrl: null,
+      logoUrl: null,
+      backgroundUrl: null,
+      tmdbId: 1234,
+      cast: [
+        { name: "Nayanthara", character: "Regina", photo: null, tmdbId: 11 },
+      ],
+      crew: [
+        { name: "Atlee", job: "Director", department: "Directing", photo: null, tmdbId: 22 },
+        { name: "A. R. Rahman", job: "Original Music Composer", photo: null, tmdbId: 23 },
+      ],
+      director: ["Atlee"],
+      writer: ["Atlee"],
+    };
+    const meta = buildMeta(link(), "https://addon.example", metadata).meta as unknown as {
+      cast?: string[];
+      director?: string[];
+      writer?: string[];
+      app_extras?: {
+        cast?: Array<{ name: string; character?: string | null }>;
+        directors?: string[];
+        writers?: string[];
+        crew?: Array<{ name: string; job: string }>;
+      };
+    };
+
+    expect(meta.cast).toContain("Nayanthara");
+    expect(meta.director).toContain("Atlee");
+    expect(meta.writer).toContain("Atlee");
+    expect(meta.app_extras?.cast?.[0]).toMatchObject({ name: "Nayanthara", character: "Regina" });
+    expect(meta.app_extras?.directors).toContain("Atlee");
+    expect(meta.app_extras?.writers).toContain("Atlee");
+    expect(meta.app_extras?.crew?.map((person) => person.job)).toEqual(
+      expect.arrayContaining(["Director", "Original Music Composer"]),
+    );
   });
 
   it("looks up TMDB movie metadata and chooses poster/logo/backdrop image URLs", async () => {
@@ -127,6 +170,33 @@ describe("TMDB artwork and metadata output", () => {
             { status: 200, headers: { "content-type": "application/json" } },
           );
         }
+        if (url.pathname.endsWith("/movie/1234/credits")) {
+          return new Response(
+            JSON.stringify({
+              cast: [
+                {
+                  id: 11,
+                  name: "Nayanthara",
+                  character: "Regina",
+                  profile_path: "/nayanthara.jpg",
+                  order: 0,
+                },
+              ],
+              crew: [
+                {
+                  id: 22,
+                  name: "Atlee",
+                  job: "Director",
+                  department: "Directing",
+                  profile_path: "/atlee.jpg",
+                },
+                { id: 22, name: "Atlee", job: "Screenplay", department: "Writing" },
+                { id: 23, name: "A. R. Rahman", job: "Original Music Composer" },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
         return new Response("not found", { status: 404 });
       }),
     );
@@ -141,9 +211,15 @@ describe("TMDB artwork and metadata output", () => {
         backgroundUrl: "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
         tmdbId: 1234,
         releaseInfo: "2013",
+        cast: [{ name: "Nayanthara", character: "Regina" }],
+        director: ["Atlee"],
+        writer: ["Atlee"],
       });
-      expect(calls).toHaveLength(2);
+      expect(calls).toHaveLength(3);
       expect(calls.every((url) => !url.includes("cdn.example"))).toBe(true);
+      expect(result?.crew.map((person) => person.job)).toEqual(
+        expect.arrayContaining(["Director", "Screenplay", "Original Music Composer"]),
+      );
     } finally {
       vi.unstubAllGlobals();
       if (previousToken === undefined) delete process.env.TMDB_API_TOKEN;

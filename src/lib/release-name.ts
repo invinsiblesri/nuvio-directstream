@@ -3,6 +3,10 @@ const QUALITY_TOKENS = new Set([
   "uhd",
   "fhd",
   "hd",
+  "ds4k",
+  "rm4k",
+  "remaster",
+  "edition",
   "sd",
   "hq",
   "hdrip",
@@ -107,7 +111,10 @@ export function parseReleaseName(rawInput: string): ParsedReleaseName {
   if (!raw) return { title: "", year: null, name: "" };
 
   const noExtension = raw.replace(/\.[a-z0-9]{2,5}$/i, "");
-  const tokens = noExtension
+  const codecNormalized = noExtension
+    .replace(/\b(?:H|x)[._-]?265\b/gi, "h265")
+    .replace(/\b(?:H|x)[._-]?264\b/gi, "h264");
+  const tokens = codecNormalized
     .replace(/[._]+/g, " ")
     .replace(/-((?:19|20)\d{2})/g, " $1")
     .replace(/[\[\]()]+/g, " ")
@@ -129,7 +136,7 @@ export function parseReleaseName(rawInput: string): ParsedReleaseName {
 
   let titleTokens: string[];
   if (yearIndex > 0) {
-    titleTokens = tokens.slice(0, yearIndex);
+    titleTokens = tokens.slice(0, yearIndex).filter((token) => !isQualityToken(token));
   } else {
     titleTokens = tokens.filter((token, index) => {
       if (index === yearIndex) return false;

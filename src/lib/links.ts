@@ -118,6 +118,26 @@ export async function addLink(
   return row;
 }
 
+export async function addOrReuseLink(
+  repository: Repository,
+  libraryId: string,
+  input: AddLinkInput,
+): Promise<{ link: LinkRow; reused: boolean }> {
+  const { hash } = normalizeUrlForHash(input.url);
+  const existing = await repository.findLinkByUrlHash(libraryId, hash);
+  if (existing) return { link: existing, reused: true };
+
+  try {
+    const link = await addLink(repository, libraryId, input);
+    return { link, reused: false };
+  } catch (error) {
+    if (!(error instanceof DuplicateLinkError)) throw error;
+    const raced = await repository.findLinkByUrlHash(libraryId, hash);
+    if (raced) return { link: raced, reused: true };
+    throw error;
+  }
+}
+
 export async function inspectSavedLink(
   repository: Repository,
   link: LinkRow,

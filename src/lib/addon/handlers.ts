@@ -11,6 +11,7 @@ import { headersAad, decryptHeaders } from "@/lib/crypto/headers";
 import type { Repository } from "@/lib/repository/interface";
 import type { LinkRow } from "@/lib/types";
 import { parseLinkId } from "@/lib/links";
+import { findTmdbMovieMetadata } from "@/lib/tmdb";
 import type { AddonStream } from "@/lib/addon/builders";
 import {
   buildCatalog,
@@ -163,7 +164,8 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       if (!id) return addonNotFound();
       const link = await repository!.getLink(library.id, id);
       if (!link) return addonNotFound();
-      return addonJson(buildMeta(link, origin));
+      const metadata = await findTmdbMovieMetadata(link.displayName);
+      return addonJson(buildMeta(link, origin, metadata));
     }
 
     if (

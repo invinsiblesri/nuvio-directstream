@@ -155,6 +155,7 @@ export interface AddLinkInput {
   headers?: Record<string, string>;
   proxyEnabled?: boolean;
   exposeHeaders?: boolean;
+  reuseExisting?: boolean;
 }
 
 export interface UpdateLinkInput {

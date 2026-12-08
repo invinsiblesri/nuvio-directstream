@@ -11,6 +11,7 @@ import { formatBytes, formatDateUtc, STATUS_LABELS } from "@/lib/format";
 import { playbackFilename, shortenReleaseName } from "@/lib/release-name";
 import { directStreamId, needsProxyOf, playbackModeOf } from "@/lib/links";
 import type { LinkRow } from "@/lib/types";
+import type { TmdbMovieMetadata } from "@/lib/tmdb";
 import { posterIndexForId } from "@/lib/url";
 
 function trimOrigin(origin: string): string {
@@ -85,7 +86,11 @@ export function buildCatalog(links: LinkRow[], origin: string) {
   };
 }
 
-export function buildMeta(link: LinkRow, origin: string) {
+export function buildMeta(
+  link: LinkRow,
+  origin: string,
+  metadata: TmdbMovieMetadata | null = null,
+) {
   const lines = [
     `Source host: ${link.host}`,
     `Status: ${STATUS_LABELS[link.status]} — ${link.statusDetail ?? "No detail recorded."}`,
@@ -107,6 +112,26 @@ export function buildMeta(link: LinkRow, origin: string) {
     );
   }
 
+  const cast = metadata?.cast ?? [];
+  const crew = metadata?.crew ?? [];
+  const director = metadata?.director ?? [];
+  const writer = metadata?.writer ?? [];
+  const appExtras = {
+    ...(cast.length
+      ? {
+          cast: cast.map((person) => ({
+            name: person.name,
+            character: person.character ?? null,
+            photo: person.photo ?? null,
+            tmdbId: person.tmdbId ?? null,
+          })),
+        }
+      : {}),
+    ...(director.length ? { directors: director } : {}),
+    ...(writer.length ? { writers: writer } : {}),
+    ...(crew.length ? { crew } : {}),
+  };
+
   return {
     meta: {
       id: directStreamId(link.id),
@@ -116,6 +141,10 @@ export function buildMeta(link: LinkRow, origin: string) {
       background: link.backgroundUrl ?? backgroundUrl(origin),
       ...(link.logoUrl ? { logo: link.logoUrl } : {}),
       ...(link.releaseYear ? { releaseInfo: String(link.releaseYear) } : {}),
+      ...(director.length ? { director } : {}),
+      ...(writer.length ? { writer } : {}),
+      ...(cast.length ? { cast: cast.map((person) => person.name) } : {}),
+      ...(Object.keys(appExtras).length ? { app_extras: appExtras } : {}),
       description: lines.join("\n"),
     },
   };

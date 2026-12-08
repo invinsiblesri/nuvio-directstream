@@ -112,20 +112,14 @@ export function AddonConfigureForm({
             authorization: `Bearer ${token}`,
             "content-type": "application/json",
           },
-          body: JSON.stringify({ url: trimmed }),
+          body: JSON.stringify({ url: trimmed, reuseExisting: true }),
         });
 
         const body = (await response.json().catch(() => null)) as
-          | ({ link?: AddedLink } & ApiErrorBody)
+          | ({ link?: AddedLink; reused?: boolean } & ApiErrorBody)
           | null;
 
         if (!response.ok || !body?.link?.id) {
-          if (response.status === 409) {
-            throw new Error(
-              messageFrom(body, "That URL is already in your Direct Links library.") +
-                " Open it from Direct Links or attach it to this title.",
-            );
-          }
           throw new Error(messageFrom(body, `Could not add the link (HTTP ${response.status}).`));
         }
 

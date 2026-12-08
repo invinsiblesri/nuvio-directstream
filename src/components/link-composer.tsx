@@ -17,6 +17,7 @@ import type { PlaybackMode } from "@/lib/types";
 import { Banner, Button, Field, Input, SectionHeading } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { HeadersEditor, newHeaderRow, rowsToHeaders, type HeaderRow } from "@/components/headers-editor";
+import { nuvioMovieUrl } from "@/lib/nuvio-links";
 import {
   InspectionSummary,
   ModeNote,
@@ -128,9 +129,15 @@ export function LinkComposer() {
         headers: headerCount > 0 ? parsed.headers : undefined,
         proxyEnabled: flags.proxyEnabled,
         exposeHeaders: flags.exposeHeaders,
+        reuseExisting: true,
       });
-      toast.success("Link saved", "It is now part of your Nuvio catalog.");
-      router.push(`/dashboard/links/${result.link.id}`);
+      if (result.reused) {
+        toast.info("Already in your library", "Opening the existing DirectStream source in Nuvio…");
+        window.location.href = nuvioMovieUrl(result.link.id);
+      } else {
+        toast.success("Link saved", "It is now part of your Nuvio catalog.");
+        router.push(`/dashboard/links/${result.link.id}`);
+      }
     } catch (caught) {
       const apiError =
         caught instanceof ApiClientError ? caught : new ApiClientError("unknown", "Could not save.", 0);

@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -90,6 +90,11 @@ GET /<token>/meta/movie/directstream:<linkId>.json
 The metadata description contains the source host, honest status, MIME/size, range support, header
 count (never values), playback mode, inspection time, and the explicit caveat that codecs/audio/
 subtitles were not inspected.
+
+When TMDB metadata is available, the meta object also emits `poster`, `logo`, `background`,
+`releaseInfo`, plus Nuvio-compatible `cast`, `director`, `writer`, and `app_extras` (cast photos/
+characters and crew jobs). This metadata applies to DirectStream-provided titles; a stream-only
+attachment does not replace metadata/artwork supplied by another addon.
 
 ## Stream
 
