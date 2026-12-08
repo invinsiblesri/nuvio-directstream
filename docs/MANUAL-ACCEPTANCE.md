@@ -17,6 +17,7 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Lint | `npm run lint` | no warnings or errors |
 | Tests | `npm test` | 8 files, 91 passed, 1 skipped (optional Postgres test) |
 | Build | `npm run build` | production build succeeded, 11 static pages generated |
+| CI | GitHub Actions `CI` workflow | `verify` job passed in 42s: lint clean, 91 passed / 1 skipped, 11 static pages |
 | UI — landing | `/` desktop 1440px and mobile 390px | rendered, no horizontal overflow |
 | UI — configure | `/configure` desktop/mobile, create-library success state | rendered, token shown once, install panel populated |
 | UI — home/dashboard | stats, quick add, recent links, install panel | rendered populated; quick-add form submitted and routed to the new link detail |
@@ -83,10 +84,6 @@ These are honest gaps, not claims. Each needs a human with the listed setup.
     observed in a browser/client preflight.
 14. **Email/recovery flows.** None exist by design. Losing a token means creating a new library or
     rotating from a signed-in device.
-15. **GitHub Actions CI.** The workflow could not be pushed because the local `gh` token lacks the
-    `workflow` scope. The exact workflow is stored at `docs/ci.yml`; activate it with
-    `gh auth refresh -s workflow`, then copy it to `.github/workflows/ci.yml` and push. The three
-    commands it runs (`lint`, `test`, `build`) were executed locally and passed.
 
 ## Human acceptance script
 
