@@ -12,6 +12,8 @@ stays on your storage — this app stores links and metadata, not bytes.
 > Only add media you own or are authorized to access. DirectStream does not grant rights, bypass
 > DRM, or defeat authentication. It is not affiliated with Nuvio or Stremio.
 
+![DirectStream landing page](docs/screenshot-landing.png)
+
 ---
 
 ## Contents
