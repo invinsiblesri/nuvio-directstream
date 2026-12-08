@@ -1,0 +1,277 @@
+# Nuvio DirectStream
+
+A token-scoped [Nuvio](https://nuvio.app) addon that turns authorized direct media URLs into a
+clean movie catalog. You paste a link on the config site; Nuvio lists it and plays it. Your media
+stays on your storage — this app stores links and metadata, not bytes.
+
+- **Framework:** Next.js 15 App Router, React 19, TypeScript, Tailwind CSS
+- **Database:** Postgres (Supabase, Neon, or self-hosted) through a small repository layer
+- **Tests:** Vitest — token auth, SSRF, redirects, header encryption, proxy ranges, addon integration
+- **Deployable:** Vercel out of the box; any Node host works too
+
+> Only add media you own or are authorized to access. DirectStream does not grant rights, bypass
+> DRM, or defeat authentication. It is not affiliated with Nuvio or Stremio.
+
+---
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
+- [Deploy](#deploy)
+- [Routes and protocol](#routes-and-protocol)
+- [Playback modes](#playback-modes)
+- [Security model](#security-model)
+- [Tests](#tests)
+- [Known limits](#known-limits)
+- [Docs](#docs)
+- [License](#license)
+
+## What it does
+
+1. **Create a private library.** The server mints a 32-byte token. Only its SHA-256 hash is stored
+   in Postgres and only an `httpOnly` cookie is kept in your browser.
+2. **Paste a direct media URL.** DirectStream inspects the origin (HEAD, with a tiny ranged GET only
+   when needed), records an honest status, and optionally stores encrypted request headers.
+3. **Install in Nuvio.** Add the token-scoped manifest URL once per device. Your saved links appear
+   in the **Direct Links** catalog.
+
+Six screens ship in this repo:
+
+| Screen | Path | Purpose |
+| --- | --- | --- |
+| Landing | `/` | Product overview, security model, honest limits |
+| Configure | `/configure` | Create a library or sign in with an existing token |
+| Dashboard | `/dashboard` | Catalog list, search, status filter, install panel, empty/error/loading states |
+| Add link | `/dashboard/links/new` | URL, display name, connection test, headers, playback mode |
+| Link detail | `/dashboard/links/[id]` | Inspection facts, edit playback setup, inspect again, delete |
+| Settings | `/dashboard/settings` | Install URL, health checks, rotate token, sign out |
+
+The UI is mobile-first, has no horizontal overflow at 390px, and every control is wired to a real
+API route.
+
+## Architecture
+
+```
+Browser (config site)
+  │  httpOnly cookie / Bearer token
+  ▼
+Next.js API routes ──► Repository interface ──► Postgres
+  │                         └───────────────► MemoryRepository (tests / dev preview)
+  │
+  ├── SSRF guard (DNS resolve → validate → pin, manual redirects, timeouts)
+  ├── Inspector (HEAD, capped ranged GET, status classifier)
+  └── AES-256-GCM header vault (AAD binds ciphertext to the link ID)
+
+Nuvio ──► /<token>/manifest.json, catalog, meta, stream
+             └── optional /<token>/play/<id> streaming proxy
+```
+
+- `src/lib/repository/interface.ts` is the only database contract; SQL lives in `postgres.ts`.
+- `src/lib/addon/handlers.ts` authenticates the token path segment and builds addon responses.
+- `src/lib/ssrf.ts` resolves DNS once, validates every address, and pins the connection lookup.
+- `src/lib/crypto/headers.ts` encrypts header values; they are never returned by the config API.
+- `migrations/0001_init.sql` is applied by `npm run db:migrate` with a `schema_migrations` ledger.
+
+## Quick start
+
+Requirements: Node **20.19+** (22 LTS recommended) and Postgres for persistence. You can preview the
+UI without Postgres in development only.
+
+```bash
+npm install
+npm run gen:key          # prints HEADERS_ENCRYPTION_KEY=...
+cp .env.example .env     # Windows: copy .env.example .env
+# edit .env: set DATABASE_URL and paste the generated key
+npm run db:migrate
+npm run dev
+```
+
+Open http://localhost:3000, create a library, and add a link.
+
+### UI preview without a database
+
+```bash
+DEV_MEMORY_REPOSITORY=1 npm run dev
+```
+
+This is hard-disabled unless `NODE_ENV === "development"`. A production build without
+`DATABASE_URL` renders normally but returns **503** from every data route with explicit diagnostics.
+There is no silent in-memory fallback in production.
+
+### Supabase
+
+1. Create a project and copy the connection string (use the pooler URL for serverless hosts).
+2. Set `DATABASE_URL` locally, run `npm run db:migrate` once.
+3. Add the same `DATABASE_URL` and a generated `HEADERS_ENCRYPTION_KEY` to Vercel.
+4. Redeploy. `/dashboard/settings` → **Deployment health** should show the database reachable.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Vercel and self-host details.
+
+## Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Production | Postgres connection string. Missing → 503, never memory fallback. |
+| `HEADERS_ENCRYPTION_KEY` | For saved headers | 32 bytes as `base64:…`, 64 hex chars, or plain base64. Generate with `npm run gen:key`. |
+| `APP_URL` | Recommended | Canonical public origin used in install/manifest URLs and cookie security. |
+| `DATABASE_SSL` | Optional | `auto` (default), `require`, `disable`, `no-verify`. |
+| `PROXY_TIMEOUT_MS` | Optional | Proxy upstream timeout, default `280000`. |
+| `DEV_MEMORY_REPOSITORY` | Local only | `1` enables the in-memory repo in development; ignored everywhere else. |
+| `TEST_DATABASE_URL` | Optional | Enables the Postgres repository contract test. |
+
+`.env.example` contains the same list with notes.
+
+## Deploy
+
+### Vercel
+
+1. Import the repository.
+2. Add `DATABASE_URL`, `HEADERS_ENCRYPTION_KEY`, and `APP_URL` in **Project → Settings → Environment
+   Variables**.
+3. Run the migration once from your machine (or a one-off job):
+   ```bash
+   DATABASE_URL="postgresql://…" npm run db:migrate
+   ```
+4. Deploy. All addon/API routes use the Node.js runtime; the token catch-all allows up to 300s for
+   proxy streaming.
+5. Open `https://your-app.vercel.app/configure` and create the library.
+
+**Proxy warning:** Vercel has response-size and duration limits. Direct playback (the default) never
+touches those limits because the player fetches from your origin. The compatibility proxy streams
+bytes through the function and can fail on very large files. Self-host or use direct mode if that
+matters.
+
+### Self-host
+
+```bash
+npm ci
+npm run build
+NODE_ENV=production npm run start
+```
+
+Put a TLS-terminating reverse proxy in front of it and set `APP_URL` to the public origin.
+
+## Routes and protocol
+
+Install URL (the token is the password):
+
+```
+https://your-host/<token>/manifest.json
+```
+
+Nuvio deep link: `nuvio://your-host/<token>/manifest.json`. Use the **Open in Nuvio** button, or
+paste the manifest URL into Nuvio's addon screen. There is intentionally **no token-less manifest**;
+`/manifest.json` returns the same 404 body as an unknown token.
+
+| Addon route | Response |
+| --- | --- |
+| `/<token>/manifest.json` | Manifest with the `direct-links` movie catalog |
+| `/<token>/catalog/movie/direct-links.json` | First 50 links |
+| `/<token>/catalog/movie/direct-links/skip=50.json` | Pagination via the encoded `skip` segment |
+| `/<token>/meta/movie/directstream:<linkId>.json` | Inspection details, no header values |
+| `/<token>/stream/movie/directstream:<linkId>.json` | Direct URL, proxy URL, or opt-in `proxyHeaders` |
+| `/<token>/play/<linkId>` | Optional compatibility proxy (Range-aware) |
+
+Config API (cookie or `Authorization: Bearer <token>`):
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/libraries` | Create a library; returns the token once |
+| `POST` | `/api/library/session` | Sign in with a token, set the cookie |
+| `GET` | `/api/library` | Library identity and stats |
+| `GET` | `/api/library/install` | Rehydrate install URL + deep link |
+| `POST` | `/api/library/rotate` | Rotate the token, return the new one once |
+| `POST` | `/api/library/logout` | Clear the cookie |
+| `GET/POST` | `/api/links` | List (paginated/search/filter) or add a link |
+| `GET/PATCH/DELETE` | `/api/links/[id]` | Read, update, delete |
+| `POST` | `/api/links/[id]/inspect` | Re-inspect an existing link |
+| `POST` | `/api/test-link` | Inspect without saving |
+| `GET` | `/api/health` | Database, encryption key, runtime, diagnostics |
+
+Unknown and missing tokens, unknown routes, and `/manifest.json` all return exactly
+`{"error":"not_found"}` with status 404. Token-scoped responses send
+`Referrer-Policy: no-referrer`, `Cache-Control: private, no-store`, and CORS headers including
+`OPTIONS`.
+
+See [docs/PROTOCOL-NOTES.md](docs/PROTOCOL-NOTES.md) for manifest/stream samples and the Nuvio
+behavior this implementation relies on.
+
+## Playback modes
+
+| Mode | What happens | When to use |
+| --- | --- | --- |
+| **Direct** | Nuvio opens the original URL. No bytes pass through this app. | Public URLs without required headers. Default. |
+| **Compatibility proxy** | This deployment fetches the origin, decrypts saved headers, forwards Range requests, and strips unsafe response headers. | The origin needs auth headers and the player cannot send them. |
+| **Send headers to player** | The stream response includes `behaviorHints.proxyHeaders.request`. | The player supports proxy headers and the origin requires them. |
+| **Inspect only** | The link is stored and testable but never plays. | Staging links or keeping a record without exposing them. |
+
+Headers with neither proxy nor player-header mode are labeled **Needs proxy** instead of pretending
+they will work.
+
+## Security model
+
+- 32-byte URL-safe token; only SHA-256 hex is stored; comparison is constant-time.
+- Token never appears in a query string. Config auth uses an `httpOnly`, `SameSite=Lax` cookie (with
+  `Secure` on HTTPS) or an `Authorization: Bearer` header.
+- Identical 404 for missing tokens, wrong tokens, unknown routes, and the token-less manifest.
+- Rate limiting for auth attempts and the proxy, backed by the `rate_limits` table.
+- SSRF guard on every hop:
+  - Node runtime; DNS resolved and every address validated before connecting.
+  - The validated address is pinned through undici's `connect.lookup`, preventing DNS rebinding.
+  - Private, loopback, link-local, CGNAT, multicast, reserved, and cloud-metadata ranges blocked.
+  - Decimal/octal/hex IPv4 forms rejected.
+  - Redirects followed manually (max 5), re-validated each time; HTTPS → HTTP downgrade blocked.
+  - Timeouts and capped inspection reads.
+  - The test-only origin allowlist requires `NODE_ENV === "test"` and cannot be enabled in
+    production.
+- Saved headers encrypted with AES-256-GCM. The link ID is additional authenticated data, so
+  ciphertext cannot be swapped between rows. Header values are never returned by the config API,
+  logs, errors, catalog, meta, or stream responses unless **Send headers to player** is explicitly
+  enabled for that link.
+
+## Tests
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+The suite covers:
+
+- Token format, hashing, constant-time compare, rotation, missing/wrong tokens, 404 parity
+- AES-256-GCM round-trip, tamper detection, AAD binding, wrong key, stored-header non-leakage
+- SSRF: blocked IPv4/IPv6 ranges, IPv4-mapped IPv6, decimal/octal/hex forms, DNS rebinding, pinned
+  lookup, redirect-to-private, test allowlist impossible in production
+- Inspection: statuses, redirects, capped reads, log redaction
+- Proxy: Range → 206, `Content-Range`, HEAD, allow-listed response headers, cookie/auth-header
+  stripping, rate limit
+- Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
+
+Current result: **7 test files, 80 passed, 1 skipped** (the optional Postgres contract test runs when
+`TEST_DATABASE_URL` is set).
+
+## Known limits
+
+- The inspector reads HTTP headers and a tiny byte range; it does not inspect codecs, audio tracks,
+  subtitles, or DRM.
+- Signed URLs expire. Re-test and replace them when the origin starts returning 404/410.
+- The compatibility proxy is subject to hosting bandwidth and duration limits.
+- HLS/DASH manifests are classified honestly but not rewritten or fully validated.
+- Real-device Nuvio playback and real large-file proxying are listed as manual acceptance items in
+  [docs/MANUAL-ACCEPTANCE.md](docs/MANUAL-ACCEPTANCE.md).
+
+## Docs
+
+- [Protocol notes](docs/PROTOCOL-NOTES.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Manual acceptance](docs/MANUAL-ACCEPTANCE.md)
+- [Security policy](SECURITY.md)
+
+## License
+
+MIT © 2026 invinsiblesri. See [LICENSE](LICENSE).

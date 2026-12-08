@@ -1,0 +1,23 @@
+
+  <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <defs>
+      <linearGradient id="g" x1="80" y1="64" x2="432" y2="464" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#4AA7FF"/>
+        <stop offset="0.55" stop-color="#2189FF"/>
+        <stop offset="1" stop-color="#0C55DC"/>
+      </linearGradient>
+      <linearGradient id="r" x1="320" y1="96" x2="448" y2="224" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#FF8B97"/>
+        <stop offset="1" stop-color="#FF4458"/>
+      </linearGradient>
+      <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="18" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <rect width="512" height="512" rx="128" fill="#070B16"/>
+    <rect x="26" y="26" width="460" height="460" rx="108" fill="url(#g)" opacity="0.16" stroke="#4AA7FF" stroke-opacity="0.28" stroke-width="2"/>
+    <circle cx="382" cy="130" r="26" fill="url(#r)" filter="url(#glow)"/>
+    <path d="M196 160.5c0-17.2 18.9-27.7 33.5-18.7l152.3 97.5c13.8 8.8 13.8 29.1 0 37.9L229.5 375.2c-14.6 9-33.5-1.5-33.5-18.7V160.5Z" fill="#F4F7FF"/>
+    <path d="M196 160.5c0-17.2 18.9-27.7 33.5-18.7l152.3 97.5c13.8 8.8 13.8 29.1 0 37.9L229.5 375.2c-14.6 9-33.5-1.5-33.5-18.7V160.5Z" fill="none" stroke="#D9ECFF" stroke-opacity="0.5" stroke-width="4"/>
+  </svg>

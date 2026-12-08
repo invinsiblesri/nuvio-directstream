@@ -1,0 +1,47 @@
+{
+  "name": "nuvio-directstream",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A token-scoped Nuvio addon for playing authorized direct media links.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
+    "gen:key": "node scripts/gen-key.mjs",
+    "assets": "node scripts/generate-assets.mjs"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "geist": "^1.9.2",
+    "lucide-react": "^0.468.0",
+    "next": "15.5.29",
+    "pg": "^8.23.1",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "tailwind-merge": "^2.6.0",
+    "undici": "^7.30.5",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "15.5.29",
+    "postcss": "^8.4.49",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.9"
+  }
+}

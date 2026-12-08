@@ -1,0 +1,202 @@
+import {
+  AppError,
+  DatabaseNotConfiguredError,
+  HeaderDecryptionError,
+  RateLimitError,
+  isAppError,
+} from "@/lib/errors";
+import { CATALOG_ID, PAGE_SIZE } from "@/lib/constants";
+import { hashToken, safeEqualHex } from "@/lib/token";
+import { headersAad, decryptHeaders } from "@/lib/crypto/headers";
+import type { Repository } from "@/lib/repository/interface";
+import type { LinkRow } from "@/lib/types";
+import { parseLinkId } from "@/lib/links";
+import { buildCatalog, buildManifest, buildMeta, buildStream } from "@/lib/addon/builders";
+import { addonHeaders, addonJson, addonNotFound } from "@/lib/addon/headers";
+import { handlePlay } from "@/lib/addon/play";
+
+export interface AddonRequestInput {
+  token: string | null;
+  path: string[];
+  method: string;
+  origin: string;
+  repository: Repository | null;
+  requestHeaders?: Headers;
+}
+
+function decodeSegment(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
+async function authenticate(
+  token: string | null,
+  repository: Repository | null,
+): Promise<{ id: string; tokenHash: string } | null> {
+  if (!repository) throw new DatabaseNotConfiguredError();
+  if (!token || token.length === 0 || token.length > 256) return null;
+
+  const digest = hashToken(token);
+  const library = await repository.findLibraryByTokenHash(digest);
+  if (!library) return null;
+
+  // Constant-time comparison of the stored digest and the presented digest.
+  // A length mismatch is impossible here, but the check keeps the helper safe
+  // if it is reused elsewhere.
+  if (!safeEqualHex(library.tokenHash, digest)) return null;
+
+  return { id: library.id, tokenHash: library.tokenHash };
+}
+
+function methodNotAllowed(): Response {
+  return addonJson({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD, OPTIONS" });
+}
+
+function parseSkip(path: string[]): number | null {
+  if (path.length === 3 && path[2] === `${CATALOG_ID}.json`) return 0;
+  if (path.length === 4 && path[2] === CATALOG_ID && path[3].endsWith(".json")) {
+    const extra = path[3].slice(0, -5);
+    const params = new URLSearchParams(extra);
+    const raw = params.get("skip");
+    if (!raw) return 0;
+    const value = Number.parseInt(raw, 10);
+    if (!Number.isFinite(value) || value < 0) return 0;
+    return Math.min(value, 100_000);
+  }
+  return null;
+}
+
+function parsePlayId(value: string): string | null {
+  const match =
+    /^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:\.[a-z0-9]{1,8})?$/i.exec(
+      value,
+    );
+  return match?.[1] ?? null;
+}
+
+function exposedHeadersFor(link: LinkRow): Record<string, string> | undefined {
+  if (!link.exposeHeaders || link.headerCount === 0 || !link.encryptedHeaders) {
+    return undefined;
+  }
+  try {
+    return decryptHeaders(link.encryptedHeaders, headersAad(link.id));
+  } catch {
+    return undefined;
+  }
+}
+
+function errorResponse(error: unknown): Response {
+  if (error instanceof RateLimitError) {
+    return addonJson(
+      { error: "rate_limited" },
+      429,
+      { "retry-after": String(error.retryAfterSeconds) },
+    );
+  }
+
+  if (error instanceof HeaderDecryptionError) {
+    return addonJson({ error: "stored_headers_unreadable" }, 500);
+  }
+
+  if (isAppError(error)) {
+    return addonJson(
+      {
+        error: error.code,
+        message: error.message,
+        ...(error.diagnostics.length ? { diagnostics: error.diagnostics } : {}),
+      },
+      error.status,
+    );
+  }
+
+  return addonJson({ error: "server_error" }, 500);
+}
+
+export async function handleAddonRequest(input: AddonRequestInput): Promise<Response> {
+  const { token, method, origin, repository } = input;
+  const path = input.path.map(decodeSegment);
+
+  try {
+    const library = await authenticate(token, repository);
+
+    if (method === "OPTIONS") {
+      if (!library) return addonNotFound();
+      return new Response(null, {
+        status: 204,
+        headers: addonHeaders(),
+      });
+    }
+
+    if (!library) return addonNotFound();
+    if (path.some((segment) => segment === null)) return addonNotFound();
+
+    const parts = path as string[];
+    if (method !== "GET" && method !== "HEAD") return methodNotAllowed();
+
+    if (parts.length === 1 && parts[0] === "manifest.json") {
+      return addonJson(buildManifest(origin));
+    }
+
+    if (parts[0] === "catalog" && parts[1] === "movie") {
+      const skip = parseSkip(parts);
+      if (skip === null) return addonNotFound();
+
+      const { links } = await repository!.listLinks(library.id, {
+        limit: PAGE_SIZE,
+        offset: skip,
+      });
+      return addonJson(buildCatalog(links, origin));
+    }
+
+    if (parts[0] === "meta" && parts[1] === "movie" && parts.length === 3) {
+      const id = parseLinkId(parts[2]);
+      if (!id) return addonNotFound();
+      const link = await repository!.getLink(library.id, id);
+      if (!link) return addonNotFound();
+      return addonJson(buildMeta(link, origin));
+    }
+
+    if (parts[0] === "stream" && parts[1] === "movie" && parts.length === 3) {
+      const id = parseLinkId(parts[2]);
+      if (!id) return addonNotFound();
+      const link = await repository!.getLink(library.id, id);
+      if (!link) return addonNotFound();
+
+      return addonJson(
+        buildStream(link, {
+          origin,
+          token: token as string,
+          exposedHeaders: exposedHeadersFor(link),
+        }),
+      );
+    }
+
+    if (parts[0] === "play" && parts.length === 2) {
+      const id = parsePlayId(parts[1]);
+      if (!id) return addonNotFound();
+
+      const link = await repository!.getLink(library.id, id);
+      if (!link || !link.proxyEnabled) return addonNotFound();
+
+      return handlePlay({
+        repository: repository!,
+        link,
+        method: method === "HEAD" ? "HEAD" : "GET",
+        requestHeaders: input.requestHeaders ?? new Headers(),
+      });
+    }
+
+    return addonNotFound();
+  } catch (error) {
+    if (error instanceof DatabaseNotConfiguredError) {
+      return errorResponse(error);
+    }
+    if (error instanceof AppError) {
+      return errorResponse(error);
+    }
+    return errorResponse(error);
+  }
+}
