@@ -342,8 +342,8 @@ The suite covers:
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 
-Current result: **10 test files, 102 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
-set, the Postgres contract test runs too: **10 files, 103 passed**. GitHub Actions always supplies that
+Current result: **10 test files, 103 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+set, the Postgres contract test runs too: **10 files, 104 passed**. GitHub Actions always supplies that
 URL, so CI never skips it.
 
 ### Continuous integration

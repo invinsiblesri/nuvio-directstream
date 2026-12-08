@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
