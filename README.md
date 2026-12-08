@@ -25,6 +25,7 @@ stays on your storage — this app stores links and metadata, not bytes.
 - [What it does](#what-it-does)
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
+- [Install in Nuvio](#install-in-nuvio)
 - [Environment variables](#environment-variables)
 - [Deploy](#deploy)
 - [Routes and protocol](#routes-and-protocol)
@@ -117,6 +118,52 @@ There is no silent in-memory fallback in production.
 4. Redeploy. `/dashboard/settings` → **Deployment health** should show the database reachable.
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Vercel and self-host details.
+
+## Install in Nuvio
+
+There is **no token-less `/manifest.json`.** Every library gets its own private generated URL; you do
+not construct the token yourself:
+
+```text
+https://your-domain.com/<token>/manifest.json
+```
+
+`https://your-domain.com/` alone is not installable. Plain `/manifest.json` returns `404`, just like
+an unknown or rotated token. The matching deep link is:
+
+```text
+nuvio://your-domain.com/<token>/manifest.json
+```
+
+It is **`nuvio://`, not `stremio://`.**
+
+### Where to find your manifest URL
+
+In a running DirectStream instance:
+
+1. Open **`/configure`.**
+2. Click **Create library**, or **Sign in** with your existing token.
+3. Click **Open dashboard.**
+4. On **`/dashboard`,** find the **Install in Nuvio** panel.
+   - **Copy** inside the URL box copies the **manifest URL.**
+   - **Open in Nuvio** opens the matching `nuvio://` deep link on the same device.
+   - **Copy link** copies that `nuvio://` deep link.
+5. The full URL is also shown in **`/dashboard/settings` → Install URL.**
+6. **`/dashboard/help`** can check that your token routes, CORS, cache headers, and links respond.
+
+### Add it in Nuvio
+
+1. On a device with Nuvio installed, click **Open in Nuvio**, **or** in Nuvio go to
+   **Settings → Addons → Add addon.**
+2. Paste the full **`https://your-domain.com/<token>/manifest.json`** URL.
+3. Save it.
+4. Return to the home screen and open the **Direct Links** catalog.
+5. Add videos at **`/dashboard/links/new`.**
+
+Keep the URL private. The `<token>` in it is your library key. Do not commit real install URLs to
+this repo or post them publicly. If the URL leaks, use **`/dashboard/settings` → Rotate token**; the
+old URL will stop working. Losing the token means creating a new library or rotating from a
+signed-in device.
 
 ## Environment variables
 
