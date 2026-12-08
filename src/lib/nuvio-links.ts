@@ -10,4 +10,3 @@ export function nuvioReturnUrl(type: "movie" | "series", id: string): string {
   const seriesId = match?.[1] || id;
   return `nuvio://series/${encodeURIComponent(seriesId)}`;
 }
-
