@@ -83,6 +83,10 @@ These are honest gaps, not claims. Each needs a human with the listed setup.
     observed in a browser/client preflight.
 14. **Email/recovery flows.** None exist by design. Losing a token means creating a new library or
     rotating from a signed-in device.
+15. **GitHub Actions CI.** The workflow could not be pushed because the local `gh` token lacks the
+    `workflow` scope. The exact workflow is stored at `docs/ci.yml`; activate it with
+    `gh auth refresh -s workflow`, then copy it to `.github/workflows/ci.yml` and push. The three
+    commands it runs (`lint`, `test`, `build`) were executed locally and passed.
 
 ## Human acceptance script
 

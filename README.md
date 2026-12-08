@@ -262,6 +262,20 @@ The suite covers:
 Current result: **8 test files, 91 passed, 1 skipped** (the optional Postgres contract test runs when
 `TEST_DATABASE_URL` is set).
 
+### Continuous integration
+
+GitHub rejected the original workflow file because the local `gh` token lacks the `workflow` scope.
+The ready-to-use workflow is stored at [`docs/ci.yml`](docs/ci.yml); activate it with:
+
+```bash
+gh auth refresh -s workflow
+mkdir -p .github/workflows
+cp docs/ci.yml .github/workflows/ci.yml
+git add .github/workflows/ci.yml
+git commit -m "ci: run lint, tests, and build"
+git push
+```
+
 ## Known limits
 
 - The inspector reads HTTP headers and a tiny byte range; it does not inspect codecs, audio tracks,
