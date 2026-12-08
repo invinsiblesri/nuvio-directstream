@@ -29,8 +29,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
-  "types": ["movie"],
-  "idPrefixes": ["directstream:"],
+  "types": ["movie", "series"],
   "resources": ["catalog", "meta", "stream"],
   "catalogs": [
     {
@@ -45,8 +44,10 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 }
 ```
 
-- `types` is limited to `movie`. DirectStream does not invent episodes or series metadata.
-- `idPrefixes` prevents the addon from receiving unrelated catalog IDs from other addons.
+- `types` includes `movie` and `series`. DirectStream does not invent or replace existing title
+  metadata; it adds source options to Nuvio's existing movie/series/episode pages.
+- `idPrefixes` is intentionally omitted so arbitrary Nuvio title ids can request an add-on source.
+  `directstream:<id>` remains used only for DirectStream's own Direct Links catalog.
 - `pageSize` is 50; `skip` is advertised as the only catalog extra.
 
 ## Catalog
@@ -92,11 +93,52 @@ subtitles were not inspected.
 
 ## Stream
 
-```
+Own Direct Links catalog:
+
+```text
 GET /<token>/stream/movie/directstream:<linkId>.json
 ```
 
-One stream is returned: the saved link.
+Existing Nuvio titles and episodes:
+
+```text
+GET /<token>/stream/movie/<nuvioTitleId>.json
+GET /<token>/stream/series/<nuvioEpisodeId>.json
+```
+
+The own-link route returns the saved stream. Every movie/series request also returns an **Add Direct
+Link** source. Attached streams for that exact title/episode are returned before it.
+
+### Per-title and per-episode **Add Direct Link**
+
+An unattached title returns:
+
+```json
+{
+  "streams": [
+    {
+      "name": "DirectStream",
+      "title": "Add Direct Link",
+      "description": "Paste an authorized URL · streamed, not downloaded · movie & series",
+      "externalUrl": "https://your-host/<token>/configure?type=movie&id=tt1234567"
+    }
+  ]
+}
+```
+
+For series, `type=series` and `id` is Nuvio's episode id (normally `<seriesId>:<season>:<episode>`).
+Selecting the source opens a token-scoped **Enter URL + Play** page. Play calls:
+
+```text
+POST /api/title-streams
+{ "type": "movie" | "series", "id": "<nuvioId>", "url": "https://…" }
+```
+
+It uses the same SSRF guard, inspection caps, duplicate reuse, original URL, optional saved headers,
+and direct/proxy playback model. `title_streams` stores only an association `(library, type, id,
+link_id)`, **not media bytes**. Multiple URLs can be attached to one title/episode. Returning to
+Nuvio lists the source; Nuvio itself starts/offers playback, buffers ranges, and checks codecs. No
+documented Nuvio addon deep link forces automatic playback.
 
 ### Direct mode (default, no saved headers)
 

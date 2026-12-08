@@ -40,6 +40,15 @@ export const updateLinkSchema = z
     { message: "Nothing to update." },
   );
 
+export const addTitleStreamSchema = z
+  .object({
+    type: z.enum(["movie", "series"]),
+    id: z.string().trim().min(1).max(512),
+    url: z.string().min(1).max(MAX_URL_LENGTH),
+    displayName: z.string().max(MAX_DISPLAY_NAME_LENGTH).optional(),
+  })
+  .strict();
+
 export const testLinkSchema = z
   .object({
     url: z.string().min(1).max(MAX_URL_LENGTH),

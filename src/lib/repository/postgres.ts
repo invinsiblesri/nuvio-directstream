@@ -8,6 +8,8 @@ import type {
   LibraryStats,
   NewLinkRow,
   RateLimitResult,
+  TitleStreamInput,
+  TitleStreamType,
 } from "@/lib/types";
 import type { Repository } from "@/lib/repository/interface";
 
@@ -219,6 +221,33 @@ export class PostgresRepository implements Repository {
       [libraryId, id],
     );
     return result.rows[0] ? mapLink(result.rows[0]) : null;
+  }
+
+  async attachTitleStream(input: TitleStreamInput): Promise<void> {
+    await this.pool.query(
+      `insert into title_streams (id, library_id, target_type, target_id, link_id)
+       values ($1, $2, $3, $4, $5)
+       on conflict (library_id, target_type, target_id, link_id) do nothing`,
+      [input.id, input.libraryId, input.targetType, input.targetId, input.linkId],
+    );
+  }
+
+  async listTitleStreams(
+    libraryId: string,
+    targetType: TitleStreamType,
+    targetId: string,
+  ): Promise<LinkRow[]> {
+    const result = await this.pool.query<LinkDbRow>(
+      `select l.*
+       from title_streams ts
+       join links l on l.id = ts.link_id and l.library_id = ts.library_id
+       where ts.library_id = $1
+         and ts.target_type = $2
+         and ts.target_id = $3
+       order by ts.created_at asc`,
+      [libraryId, targetType, targetId],
+    );
+    return result.rows.map(mapLink);
   }
 
   async listLinks(

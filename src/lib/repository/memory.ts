@@ -8,6 +8,8 @@ import type {
   LibraryStats,
   NewLinkRow,
   RateLimitResult,
+  TitleStreamInput,
+  TitleStreamType,
 } from "@/lib/types";
 import type { Repository } from "@/lib/repository/interface";
 
@@ -29,6 +31,15 @@ interface RateBucket {
   windowStartMs: number;
 }
 
+interface StoredTitleStream {
+  id: string;
+  libraryId: string;
+  targetType: TitleStreamType;
+  targetId: string;
+  linkId: string;
+  createdAt: Date;
+}
+
 /**
  * In-memory repository for tests and local experiments. It is never selected
  * automatically in production: a missing DATABASE_URL produces a 503 instead
@@ -37,6 +48,7 @@ interface RateBucket {
 export class MemoryRepository implements Repository {
   private libraries = new Map<string, LibraryRow>();
   private links = new Map<string, LinkRow>();
+  private titleStreams: StoredTitleStream[] = [];
   private buckets = new Map<string, RateBucket>();
 
   async ping(): Promise<void> {
@@ -102,6 +114,41 @@ export class MemoryRepository implements Repository {
     return cloneLink(link);
   }
 
+  async attachTitleStream(input: TitleStreamInput): Promise<void> {
+    const duplicate = this.titleStreams.some(
+      (stream) =>
+        stream.libraryId === input.libraryId &&
+        stream.targetType === input.targetType &&
+        stream.targetId === input.targetId &&
+        stream.linkId === input.linkId,
+    );
+    if (duplicate) return;
+
+    this.titleStreams.push({
+      ...input,
+      createdAt: new Date(),
+    });
+  }
+
+  async listTitleStreams(
+    libraryId: string,
+    targetType: TitleStreamType,
+    targetId: string,
+  ): Promise<LinkRow[]> {
+    return this.titleStreams
+      .filter(
+        (stream) =>
+          stream.libraryId === libraryId &&
+          stream.targetType === targetType &&
+          stream.targetId === targetId,
+      )
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .flatMap((stream) => {
+        const link = this.links.get(stream.linkId);
+        return link && link.libraryId === libraryId ? [cloneLink(link)] : [];
+      });
+  }
+
   async listLinks(
     libraryId: string,
     options: LinkListOptions,
@@ -161,6 +208,7 @@ export class MemoryRepository implements Repository {
     const link = this.links.get(id);
     if (!link || link.libraryId !== libraryId) return false;
     this.links.delete(id);
+    this.titleStreams = this.titleStreams.filter((stream) => stream.linkId !== id);
     return true;
   }
 
@@ -202,6 +250,7 @@ export class MemoryRepository implements Repository {
   reset(): void {
     this.libraries.clear();
     this.links.clear();
+    this.titleStreams = [];
     this.buckets.clear();
   }
 }

@@ -2,7 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Link2, Play, ShieldCheck } from "lucide-react";
-import { nuvioMovieUrl } from "@/lib/nuvio-links";
+import { nuvioMovieUrl, nuvioReturnUrl } from "@/lib/nuvio-links";
+
+export type AddonTargetType = "movie" | "series";
+
+export interface AddonConfigureTarget {
+  type: AddonTargetType;
+  id: string;
+  title?: string;
+}
 
 interface ApiErrorBody {
   error?: {
@@ -24,12 +32,34 @@ function messageFrom(body: ApiErrorBody | null, fallback: string): string {
   return [body.error.message ?? fallback, details].filter(Boolean).join(" ");
 }
 
-export function AddonConfigureForm({ token }: { token: string }) {
+function validateUrl(raw: string): string | null {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(raw);
+  } catch {
+    return "That does not look like a valid URL.";
+  }
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    return "Only http and https URLs are supported.";
+  }
+  return null;
+}
+
+export function AddonConfigureForm({
+  token,
+  target,
+}: {
+  token: string;
+  target?: AddonConfigureTarget;
+}) {
   const [url, setUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nuvioUrl, setNuvioUrl] = useState<string | null>(null);
   const [addedName, setAddedName] = useState<string | null>(null);
+
+  const title = target?.title || target?.id || null;
+  const kind = target?.type === "series" ? "series / episode" : "movie";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,53 +69,72 @@ export function AddonConfigureForm({ token }: { token: string }) {
 
     const trimmed = url.trim();
     if (!trimmed) {
-      setError("Paste a direct media URL first.");
+      setError("Enter a direct media URL first.");
       return;
     }
 
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(trimmed);
-    } catch {
-      setError("That does not look like a valid URL.");
-      return;
-    }
-
-    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-      setError("Only http and https URLs are supported.");
+    const urlError = validateUrl(trimmed);
+    if (urlError) {
+      setError(urlError);
       return;
     }
 
     setSubmitting(true);
 
     try {
-      const response = await fetch("/api/links", {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ url: trimmed }),
-      });
+      let returnUrl: string;
 
-      const body = (await response.json().catch(() => null)) as
-        | ({ link?: AddedLink } & ApiErrorBody)
-        | null;
+      if (target) {
+        const response = await fetch("/api/title-streams", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            type: target.type,
+            id: target.id,
+            url: trimmed,
+          }),
+        });
 
-      if (!response.ok || !body?.link?.id) {
-        if (response.status === 409) {
-          throw new Error(
-            messageFrom(body, "That URL is already in your Direct Links library.") +
-              " Remove or re-add it from the Nuvio DirectStream dashboard, then press Play here.",
-          );
+        const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+        if (!response.ok) {
+          throw new Error(messageFrom(body, `Could not add the stream (HTTP ${response.status}).`));
         }
-        throw new Error(messageFrom(body, `Could not add the link (HTTP ${response.status}).`));
+
+        returnUrl = nuvioReturnUrl(target.type, target.id);
+        setAddedName(title);
+      } else {
+        const response = await fetch("/api/links", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ url: trimmed }),
+        });
+
+        const body = (await response.json().catch(() => null)) as
+          | ({ link?: AddedLink } & ApiErrorBody)
+          | null;
+
+        if (!response.ok || !body?.link?.id) {
+          if (response.status === 409) {
+            throw new Error(
+              messageFrom(body, "That URL is already in your Direct Links library.") +
+                " Open it from Direct Links or attach it to this title.",
+            );
+          }
+          throw new Error(messageFrom(body, `Could not add the link (HTTP ${response.status}).`));
+        }
+
+        returnUrl = nuvioMovieUrl(body.link.id);
+        setAddedName(body.link.displayName ?? body.link.name ?? null);
       }
 
-      const target = nuvioMovieUrl(body.link.id);
-      setNuvioUrl(target);
-      setAddedName(body.link.displayName ?? body.link.name ?? null);
-      window.location.href = target;
+      setNuvioUrl(returnUrl);
+      window.location.href = returnUrl;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Try again.");
     } finally {
@@ -115,19 +164,23 @@ export function AddonConfigureForm({ token }: { token: string }) {
 
         <div className="glass rounded-3xl p-5 shadow-glass sm:p-8">
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold tracking-tight text-mist-100">
-              Paste a direct media link
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-electric-300">
+              {target ? `Add a stream to this ${kind}` : "Direct Links"}
+            </p>
+            <h2 className="mt-2 break-words text-2xl font-semibold tracking-tight text-mist-100">
+              {title ? `Add your link for ${title}` : "Paste a direct media link"}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-mist-400">
-              Paste an HTTP or HTTPS media URL you own or are authorized to use. Press{" "}
-              <span className="font-semibold text-mist-200">Play</span> and Nuvio DirectStream will
-              save it to your Direct Links library and return you to Nuvio.
+              Paste an HTTP or HTTPS URL you own or are authorized to use. Press{" "}
+              <span className="font-semibold text-mist-200">Play</span>; Nuvio streams it in small
+              buffers. Nothing is downloaded in full or rehosted. Return to Nuvio and press Play
+              there if it does not start automatically.
             </p>
           </div>
 
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <label htmlFor="nuvio-direct-url" className="block text-sm font-medium text-mist-100">
-              Direct media URL
+              Enter URL
             </label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="relative min-w-0 flex-1">
@@ -150,11 +203,12 @@ export function AddonConfigureForm({ token }: { token: string }) {
                 className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-electric-400/40 bg-electric-500 px-5 text-sm font-semibold text-ink-950 shadow-blue-glow transition hover:bg-electric-400 active:bg-electric-500 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
-                {submitting ? "Adding…" : "Play"}
+                {submitting ? "Preparing…" : "Play"}
               </button>
             </div>
             <p className="text-xs leading-5 text-mist-500">
-              Supported sources are checked by the server. Nothing is downloaded or rehosted.
+              Only a tiny inspection range is read. Direct playback uses your original URL unless you
+              separately enable the streaming compatibility proxy; it never rehosts the full file.
             </p>
           </form>
 
@@ -170,11 +224,12 @@ export function AddonConfigureForm({ token }: { token: string }) {
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-mist-100">
-                    Added{addedName ? `: ${addedName}` : ""}. Returning to Nuvio…
+                    Stream ready{addedName ? `: ${addedName}` : ""}. Returning to Nuvio…
                   </p>
                   <p className="mt-1 text-xs leading-5 text-mist-400">
-                    If Nuvio did not open, use the button below. Nuvio may still need a stream source,
-                    codec compatibility, or playback to start inside the app.
+                    Nuvio should list the DirectStream source. Choose it and press Play if Nuvio
+                    did not start automatically. Codec and source compatibility are still checked by
+                    Nuvio.
                   </p>
                   <a
                     href={nuvioUrl}
@@ -195,7 +250,7 @@ export function AddonConfigureForm({ token }: { token: string }) {
             Token-scoped private library
           </span>
           <span aria-hidden="true">·</span>
-          <span>Direct playback by default</span>
+          <span>Streaming, not rehosting</span>
         </div>
       </section>
     </main>

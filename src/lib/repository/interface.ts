@@ -6,6 +6,8 @@ import type {
   LibraryStats,
   NewLinkRow,
   RateLimitResult,
+  TitleStreamInput,
+  TitleStreamType,
 } from "@/lib/types";
 
 /**
@@ -23,6 +25,12 @@ export interface Repository {
   createLink(input: NewLinkRow): Promise<LinkRow>;
   findLinkByUrlHash(libraryId: string, urlHash: string): Promise<LinkRow | null>;
   getLink(libraryId: string, id: string): Promise<LinkRow | null>;
+  attachTitleStream(input: TitleStreamInput): Promise<void>;
+  listTitleStreams(
+    libraryId: string,
+    targetType: TitleStreamType,
+    targetId: string,
+  ): Promise<LinkRow[]>;
   listLinks(
     libraryId: string,
     options: LinkListOptions,

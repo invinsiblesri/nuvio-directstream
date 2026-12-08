@@ -12,6 +12,7 @@ import { assertMutationOrigin, requireLibrary } from "@/lib/api/auth";
 import { apiJson } from "@/lib/api/response";
 import {
   addLinkSchema,
+  addTitleStreamSchema,
   parseJsonBody,
   parseListQuery,
   sessionSchema,
@@ -29,6 +30,7 @@ import {
 import type { Repository } from "@/lib/repository/interface";
 import { generateToken, hashToken, safeEqualHex } from "@/lib/token";
 import { inspectUrl } from "@/lib/inspect";
+import { addTitleStream } from "@/lib/title-streams";
 import { sanitizeRequestHeaders } from "@/lib/headers-policy";
 import { hasValidEncryptionKey } from "@/lib/crypto/headers";
 import {
@@ -257,6 +259,23 @@ export async function createLinkHandler(
   const link = await addLink(repository!, auth.library.id, input);
 
   return apiJson({ link: linkToDto(link) }, 201);
+}
+
+export async function addTitleStreamHandler(
+  request: Request,
+  repositoryOverride?: Repository | null,
+): Promise<Response> {
+  const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
+  const auth = await requireLibrary(request, repository);
+  assertMutationOrigin(request, auth);
+
+  await enforceRateLimit(repository!, `title-stream:${auth.library.id}`, 60, 3600);
+  await enforceRateLimit(repository!, `title-stream-ip:${clientIpHash(request)}`, 120, 3600);
+
+  const input = await parseJsonBody(request, addTitleStreamSchema);
+  await addTitleStream(repository!, auth.library.id, input);
+
+  return apiJson({ ok: true, type: input.type, id: input.id }, 201);
 }
 
 export async function getLinkHandler(

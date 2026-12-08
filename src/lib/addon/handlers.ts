@@ -11,7 +11,14 @@ import { headersAad, decryptHeaders } from "@/lib/crypto/headers";
 import type { Repository } from "@/lib/repository/interface";
 import type { LinkRow } from "@/lib/types";
 import { parseLinkId } from "@/lib/links";
-import { buildCatalog, buildManifest, buildMeta, buildStream } from "@/lib/addon/builders";
+import type { AddonStream } from "@/lib/addon/builders";
+import {
+  buildCatalog,
+  buildManifest,
+  buildMeta,
+  buildStream,
+  buildTitleAddInStream,
+} from "@/lib/addon/builders";
 import { addonHeaders, addonJson, addonNotFound } from "@/lib/addon/headers";
 import { handlePlay } from "@/lib/addon/play";
 
@@ -159,19 +166,59 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       return addonJson(buildMeta(link, origin));
     }
 
-    if (parts[0] === "stream" && parts[1] === "movie" && parts.length === 3) {
-      const id = parseLinkId(parts[2]);
-      if (!id) return addonNotFound();
-      const link = await repository!.getLink(library.id, id);
-      if (!link) return addonNotFound();
+    if (
+      parts[0] === "stream" &&
+      (parts[1] === "movie" || parts[1] === "series") &&
+      parts.length === 3
+    ) {
+      const targetType = parts[1];
+      const rawRequestedId = parts[2];
+      const requestedId = rawRequestedId.endsWith(".json")
+        ? rawRequestedId.slice(0, -5)
+        : rawRequestedId;
 
-      return addonJson(
+      // Preserve the original DirectStream catalog source for saved movie links.
+      if (targetType === "movie") {
+        const id = parseLinkId(rawRequestedId);
+        if (id) {
+          const link = await repository!.getLink(library.id, id);
+          if (!link) return addonNotFound();
+
+          return addonJson(
+            buildStream(link, {
+              origin,
+              token: token as string,
+              exposedHeaders: exposedHeadersFor(link),
+            }),
+          );
+        }
+      }
+
+      // Inject an Add Direct Link source into an existing Nuvio title/episode.
+      // Streams already attached to this exact title are returned first.
+      const titleStreams = await repository!.listTitleStreams(
+        library.id,
+        targetType,
+        requestedId,
+      );
+      const renderedStreams: AddonStream[] = titleStreams.flatMap((link) =>
         buildStream(link, {
           origin,
           token: token as string,
           exposedHeaders: exposedHeadersFor(link),
+        }).streams,
+      );
+
+      renderedStreams.push(
+        buildTitleAddInStream({
+          origin,
+          token: token as string,
+          type: targetType,
+          id: requestedId,
         }),
       );
+
+      return addonJson({ streams: renderedStreams });
     }
 
     if (parts[0] === "play" && parts.length === 2) {

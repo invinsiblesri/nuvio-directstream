@@ -15,7 +15,7 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Toolchain | `npm install` | 422 packages installed |
 | Static checks | `npx tsc --noEmit` | exit 0 |
 | Lint | `npm run lint` | no warnings or errors |
-| Tests | `npm test` | 8 files, 91 passed, 1 skipped (optional Postgres test) |
+| Tests | `npm test` | 9 files, 94 passed, 1 skipped (optional Postgres test) |
 | Build | `npm run build` | production build succeeded, 11 static pages generated |
 | CI | GitHub Actions `CI` workflow | `verify` job passed in 1m6s: migration applied, 92 passed / 0 skipped, 11 static pages |
 | Accessibility | axe-core 4.14.1, 8 pages × 1440px and 390px | 0 violations after fixing primary-button contrast, icon-button names, description-list structure, heading order, and landmark labels |

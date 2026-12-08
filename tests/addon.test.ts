@@ -74,8 +74,8 @@ describe("Nuvio addon endpoints", () => {
       id: "io.github.invinsiblesri.nuvio-directstream",
       version: "0.1.0",
       name: "Nuvio DirectStream",
-      types: ["movie"],
-      idPrefixes: ["directstream:"],
+      types: ["movie", "series"],
+      // No idPrefixes: inject Add Direct Link into existing Nuvio titles too.
       resources: ["catalog", "meta", "stream"],
       catalogs: [
         {
@@ -88,6 +88,40 @@ describe("Nuvio addon endpoints", () => {
     });
     expect(manifest.behaviorHints.configurationRequired).toBeUndefined();
     expect(JSON.stringify(manifest)).not.toContain(token);
+  });
+
+  it("returns attached streams plus Add Direct Link for any existing movie/series id", async () => {
+    const { repository, token, library } = await setupLibrary();
+    const { addTitleStream } = await import("@/lib/title-streams");
+
+    await addTitleStream(repository, library.id, {
+      type: "movie",
+      id: "tt1366182",
+      url: `${server.origin}/video.mp4`,
+    });
+    await addTitleStream(repository, library.id, {
+      type: "movie",
+      id: "tt1366182",
+      url: `${server.origin}/video.mp4`,
+    });
+
+    const movieResponse = await call(token, ["stream", "movie", "tt1366182.json"], repository);
+    const movie = await movieResponse.json();
+    expect(movie.streams).toHaveLength(2);
+    expect(movie.streams[0]).toMatchObject({
+      name: "DirectStream",
+      url: `${server.origin}/video.mp4`,
+    });
+    expect(movie.streams[1]).toMatchObject({ title: "Add Direct Link" });
+    expect(movie.streams[1].externalUrl).toContain(`/${token}/configure?`);
+    expect(new URL(movie.streams[1].externalUrl).searchParams.get("id")).toBe("tt1366182");
+    expect(new URL(movie.streams[1].externalUrl).searchParams.get("type")).toBe("movie");
+
+    const seriesResponse = await call(token, ["stream", "series", "tt0000002%3A1%3A3.json"], repository);
+    const series = await seriesResponse.json();
+    expect(series.streams[0]).toMatchObject({ title: "Add Direct Link" });
+    expect(new URL(series.streams[0].externalUrl).searchParams.get("id")).toBe("tt0000002:1:3");
+    expect(new URL(series.streams[0].externalUrl).searchParams.get("type")).toBe("series");
   });
 
   it("adds a link, then lists it in the catalog and meta", async () => {

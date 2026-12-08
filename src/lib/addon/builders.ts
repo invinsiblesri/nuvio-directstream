@@ -5,7 +5,6 @@ import {
   APP_VERSION,
   CATALOG_ID,
   CATALOG_NAME,
-  ID_PREFIX,
   PAGE_SIZE,
 } from "@/lib/constants";
 import { formatBytes, formatDateUtc, STATUS_LABELS } from "@/lib/format";
@@ -40,8 +39,9 @@ export function buildManifest(origin: string) {
     name: APP_NAME,
     description: APP_DESCRIPTION,
     logo: logoUrl(origin),
-    types: ["movie"],
-    idPrefixes: [ID_PREFIX],
+    types: ["movie", "series"],
+    // Receive existing Nuvio titles, not only our own directstream: ids.
+    // Per-title matching happens inside the token-scoped stream handler.
     resources: ["catalog", "meta", "stream"],
     catalogs: [
       {
@@ -113,6 +113,43 @@ export function buildMeta(link: LinkRow, origin: string) {
   };
 }
 
+export function buildTitleAddInStream(options: {
+  origin: string;
+  token: string;
+  type: "movie" | "series";
+  id: string;
+  title?: string;
+}): AddonStream {
+  const query = new URLSearchParams({ type: options.type, id: options.id });
+  if (options.title?.trim()) query.set("title", options.title.trim().slice(0, 200));
+
+  return {
+    name: "DirectStream",
+    title: "Add Direct Link",
+    description:
+      "Paste an authorized URL · streamed, not downloaded · movie & series",
+    externalUrl: `${trimOrigin(options.origin)}/${encodeURIComponent(options.token)}/configure?${query.toString()}`,
+  };
+}
+
+export interface AddonStream {
+  name: string;
+  title: string;
+  description?: string;
+  url?: string;
+  externalUrl?: string;
+  behaviorHints?: {
+    filename?: string;
+    videoSize?: number;
+    notWebReady?: boolean;
+    proxyHeaders?: { request: Record<string, string> };
+    bingeGroup?: string;
+    videoHash?: string;
+    videoSizeBytes?: number;
+    [key: string]: unknown;
+  };
+}
+
 export interface StreamBuildOptions {
   origin: string;
   token: string;
@@ -120,7 +157,7 @@ export interface StreamBuildOptions {
   exposedHeaders?: Record<string, string>;
 }
 
-export function buildStream(link: LinkRow, options: StreamBuildOptions) {
+export function buildStream(link: LinkRow, options: StreamBuildOptions): { streams: AddonStream[] } {
   const proxy = link.proxyEnabled;
   const url = proxy
     ? `${trimOrigin(options.origin)}/${encodeURIComponent(options.token)}/play/${link.id}`
@@ -144,18 +181,7 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions) {
     description.push("Request headers are sent to your player.");
   }
 
-  const stream: {
-    name: string;
-    title: string;
-    description: string;
-    url: string;
-    behaviorHints?: {
-      filename?: string;
-      videoSize?: number;
-      notWebReady?: boolean;
-      proxyHeaders?: { request: Record<string, string> };
-    };
-  } = {
+  const stream: AddonStream = {
     name: proxy ? "DirectStream Proxy" : "DirectStream",
     title: link.displayName,
     description: description.join(" · "),

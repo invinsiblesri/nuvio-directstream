@@ -160,6 +160,14 @@ In a running DirectStream instance:
 4. Return to the home screen and open the **Direct Links** catalog.
 5. Add videos at **`/dashboard/links/new`.**
 
+### Add inside any Nuvio movie, series, or episode
+
+With this addon installed, Nuvio also shows a **DirectStream → Add Direct Link** source on existing
+movie, series, and episode pages. Select it, enter an authorized HTTP/HTTPS URL, and press **Play**.
+Your URL is attached to that Nuvio title/episode and returned as a streaming source; it is not
+downloaded in full, rehosted, or inserted into another addon. Add more URLs by selecting **Add Direct
+Link** again. Return to Nuvio and press **Play** if Nuvio doesn’t start automatically.
+
 ### Nuvio’s Configure shortcut
 
 If Nuvio shows a **Configure** action for DirectStream, click it. It opens:
@@ -320,8 +328,8 @@ The suite covers:
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 
-Current result: **8 test files, 91 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
-set, the Postgres contract test runs too: **8 files, 92 passed**. GitHub Actions always supplies that
+Current result: **9 test files, 94 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+set, the Postgres contract test runs too: **9 files, 95 passed**. GitHub Actions always supplies that
 URL, so CI never skips it.
 
 ### Continuous integration

@@ -7,6 +7,16 @@ export type LinkStatus =
   | "unreachable"
   | "unknown";
 
+export type TitleStreamType = "movie" | "series";
+
+export interface TitleStreamInput {
+  id: string;
+  libraryId: string;
+  targetType: TitleStreamType;
+  targetId: string;
+  linkId: string;
+}
+
 export type PlaybackMode =
   | "direct"
   | "proxy"
