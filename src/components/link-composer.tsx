@@ -292,7 +292,7 @@ export function LinkComposer() {
           </div>
         </div>
 
-        <aside className="min-w-0 space-y-4">
+        <aside aria-label="URL guidance" className="min-w-0 space-y-4">
           <div className="glass-soft rounded-3xl p-5">
             <h2 className="text-sm font-semibold text-mist-100">A good direct URL</h2>
             <ul className="mt-3 space-y-2.5 text-xs leading-5 text-mist-400">

@@ -143,7 +143,7 @@ export default function LinkDetailPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-6">
-        <aside className="min-w-0">
+        <aside aria-label="Link summary" className="min-w-0">
           <div
             className="relative mx-auto aspect-[2/3] w-full max-w-[240px] overflow-hidden rounded-3xl border border-white/12 bg-ink-800 shadow-glass lg:mx-0"
             style={{
@@ -204,7 +204,15 @@ export default function LinkDetailPage() {
               <p className="min-w-0 break-all font-mono text-[11px] leading-5 text-mist-300">
                 {link.originalUrl}
               </p>
-              <CopyButton value={link.originalUrl} label="" copiedLabel="" variant="ghost" size="sm" className="shrink-0 px-2" />
+              <CopyButton
+                value={link.originalUrl}
+                label=""
+                copiedLabel=""
+                ariaLabel="Copy source URL"
+                variant="ghost"
+                size="sm"
+                className="shrink-0 px-2"
+              />
             </div>
             <div className="mt-3">
               <QuickActions link={link} />

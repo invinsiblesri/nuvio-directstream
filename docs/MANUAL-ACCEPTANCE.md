@@ -17,7 +17,8 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Lint | `npm run lint` | no warnings or errors |
 | Tests | `npm test` | 8 files, 91 passed, 1 skipped (optional Postgres test) |
 | Build | `npm run build` | production build succeeded, 11 static pages generated |
-| CI | GitHub Actions `CI` workflow | `verify` job passed in 42s: lint clean, 11 static pages |
+| CI | GitHub Actions `CI` workflow | `verify` job passed in 1m6s: migration applied, 92 passed / 0 skipped, 11 static pages |
+| Accessibility | axe-core 4.14.1, 8 pages × 1440px and 390px | 0 violations after fixing primary-button contrast, icon-button names, description-list structure, heading order, and landmark labels |
 | Postgres migration | `npm run db:migrate` against real PostgreSQL 19.0 | `0001_init.sql` applied; second run skipped it (idempotent) |
 | Postgres repository | `TEST_DATABASE_URL=... npx vitest run tests/repository.test.ts` | 8 passed, contract test included—no skip |
 | Postgres app persistence | Dev server with `DATABASE_URL` (mode `postgres`) | health `ok`; create library `201`, add link `201 ready`, manifest `200`, catalog contained the link; still present after restarting the server |
@@ -80,8 +81,9 @@ These are honest gaps, not claims. Each needs a human with the listed setup.
    tested; the client-side effect (old install stopping) was not observed on a device.
 10. **Cross-browser/mobile Safari.** UI was checked in Chrome headless at 1440px and 390px only. No
     Firefox, Safari, iOS Safari, or physical touch testing.
-11. **Accessibility audit.** Semantic labels, focus styles, and dialog roles are present, but no
-    screen-reader or axe audit was run.
+11. **Manual screen-reader audit.** Automated axe-core checks pass with zero violations at both
+    widths, but no NVDA, JAWS, VoiceOver, or TalkBack session was run. Keyboard-only navigation was
+    exercised incidentally, not as a formal script.
 12. **Production SSRF hardening under a live DNS-rebinding attack.** Unit tests cover the resolver
     and pinned lookup; no adversarial network test was run against the deployed runtime.
 13. **`OPTIONS` preflight from an actual Nuvio client.** Header values were asserted in tests, not

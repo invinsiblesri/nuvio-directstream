@@ -38,9 +38,9 @@ export function LinkRow({ link }: { link: LinkDto }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="min-w-0 max-w-full truncate text-sm font-semibold text-mist-100 group-hover:text-white">
+          <h2 className="min-w-0 max-w-full truncate text-sm font-semibold text-mist-100 group-hover:text-white">
             {link.displayName}
-          </h3>
+          </h2>
           <StatusPill status={link.status} />
           <PlaybackBadge mode={link.playbackMode} />
         </div>

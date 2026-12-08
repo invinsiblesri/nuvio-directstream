@@ -150,7 +150,15 @@ export default function SettingsPage() {
                   <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-mist-200">
                     {data.library.id}
                   </code>
-                  <CopyButton value={data.library.id} label="" copiedLabel="" variant="ghost" size="sm" className="shrink-0 px-2" />
+                  <CopyButton
+                    value={data.library.id}
+                    label=""
+                    copiedLabel=""
+                    ariaLabel="Copy library ID"
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 px-2"
+                  />
                 </dd>
               </div>
               <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">

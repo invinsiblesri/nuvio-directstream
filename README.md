@@ -58,7 +58,7 @@ Six product screens ship in this repo, plus the public landing and configure pag
 | Help / Diagnostics | `/dashboard/help` | Deployment health, endpoint check, URL tester, status glossary |
 
 The UI is mobile-first, has no horizontal overflow at 390px, and every control is wired to a real
-API route.
+API route. An axe-core audit at 1440px and 390px reports zero violations.
 
 ## Architecture
 

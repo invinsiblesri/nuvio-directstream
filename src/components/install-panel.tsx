@@ -57,7 +57,7 @@ export function InstallPanel({
         <div className="flex gap-2">
           <a
             href={deepLink}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-electric-400/40 bg-electric-500 px-4 text-sm font-semibold text-white shadow-blue-glow transition hover:bg-electric-400 sm:flex-none"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-electric-400/40 bg-electric-500 px-4 text-sm font-semibold text-ink-950 shadow-blue-glow transition hover:bg-electric-400 sm:flex-none"
           >
             <Smartphone className="h-4 w-4" aria-hidden="true" />
             Open in Nuvio
@@ -67,6 +67,7 @@ export function InstallPanel({
             variant="secondary"
             size="md"
             icon={copied ? CheckCircle2 : CopyIcon}
+            aria-label="Copy link"
             onClick={async () => {
               const ok = await copy(deepLink);
               if (ok) toast.success("Deep link copied");

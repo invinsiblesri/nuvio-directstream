@@ -45,7 +45,7 @@ type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "border-electric-400/40 bg-electric-500 text-white shadow-blue-glow hover:bg-electric-400 hover:shadow-[0_0_46px_-8px_rgba(74,167,255,0.7)] active:bg-electric-600",
+    "border-electric-400/40 bg-electric-500 text-ink-950 shadow-blue-glow hover:bg-electric-400 hover:shadow-[0_0_46px_-8px_rgba(74,167,255,0.7)] active:bg-electric-500",
   secondary:
     "border-white/14 bg-white/[0.06] text-mist-100 hover:border-white/25 hover:bg-white/[0.1] active:bg-white/[0.08]",
   ghost:
@@ -416,6 +416,7 @@ export function CopyButton({
   value,
   label = "Copy",
   copiedLabel = "Copied",
+  ariaLabel,
   variant = "secondary",
   size = "sm",
   className,
@@ -424,12 +425,14 @@ export function CopyButton({
   value: string;
   label?: string;
   copiedLabel?: string;
+  ariaLabel?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   className?: string;
   onResult?: (ok: boolean) => void;
 }) {
   const { copied, copy } = useCopy();
+  const accessibleName = ariaLabel ?? (label || (copied ? copiedLabel : "Copy to clipboard"));
   return (
     <Button
       variant={variant}
@@ -440,6 +443,7 @@ export function CopyButton({
         const ok = await copy(value);
         onResult?.(ok);
       }}
+      aria-label={accessibleName}
       aria-live="polite"
     >
       {copied ? copiedLabel : label}

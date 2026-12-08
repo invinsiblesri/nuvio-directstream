@@ -622,19 +622,17 @@ function Fact({
   warn?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3">
-      <Icon
-        className={`mt-0.5 h-4 w-4 shrink-0 ${
-          warn ? "text-amber-300" : good ? "text-emerald-300" : "text-mist-500"
-        }`}
-        aria-hidden="true"
-      />
-      <div className="min-w-0">
-        <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] text-mist-500">
-          {label}
-        </dt>
-        <dd className="mt-0.5 break-words text-sm leading-5 text-mist-200">{value}</dd>
-      </div>
+    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3">
+      <dt className="flex items-start gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-mist-500">
+        <Icon
+          className={`mt-0.5 h-4 w-4 shrink-0 ${
+            warn ? "text-amber-300" : good ? "text-emerald-300" : "text-mist-500"
+          }`}
+          aria-hidden="true"
+        />
+        <span className="min-w-0">{label}</span>
+      </dt>
+      <dd className="mt-1 break-words pl-7 text-sm leading-5 text-mist-200">{value}</dd>
     </div>
   );
 }

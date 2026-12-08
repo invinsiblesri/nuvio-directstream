@@ -199,7 +199,10 @@ function DashboardChrome({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[268px] border-r border-white/[0.06] bg-ink-950/55 backdrop-blur-2xl lg:block">
+      <aside
+        aria-label="Primary navigation"
+        className="fixed inset-y-0 left-0 z-30 hidden w-[268px] border-r border-white/[0.06] bg-ink-950/55 backdrop-blur-2xl lg:block"
+      >
         <SidebarContent />
       </aside>
 
@@ -211,7 +214,10 @@ function DashboardChrome({ children }: { children: ReactNode }) {
             className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           />
-          <aside className="animate-drawer relative h-full w-[84%] max-w-[300px] border-r border-white/10 bg-ink-900/95">
+          <aside
+            aria-label="Navigation menu"
+            className="animate-drawer relative h-full w-[84%] max-w-[300px] border-r border-white/10 bg-ink-900/95"
+          >
             <button
               type="button"
               aria-label="Close menu"
