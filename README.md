@@ -160,6 +160,20 @@ In a running DirectStream instance:
 4. Return to the home screen and open the **Direct Links** catalog.
 5. Add videos at **`/dashboard/links/new`.**
 
+### Nuvio’s Configure shortcut
+
+If Nuvio shows a **Configure** action for DirectStream, click it. It opens:
+
+```text
+https://your-domain.com/<token>/configure
+```
+
+That token-scoped page has a **Paste a direct media URL** field and a **Play** button. Paste your
+media URL, press **Play**, and DirectStream saves it to **Direct Links**, then returns you to Nuvio.
+If Nuvio does not start playback automatically, press **Play** inside Nuvio. (The exact playback
+handoff is listed as a real-device acceptance item; addon routing and Nuvio’s documented title
+deep-link are wired.)
+
 Keep the URL private. The `<token>` in it is your library key. Do not commit real install URLs to
 this repo or post them publicly. If the URL leaks, use **`/dashboard/settings` → Rotate token**; the
 old URL will stop working. Losing the token means creating a new library or rotating from a

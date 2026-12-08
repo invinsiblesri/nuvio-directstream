@@ -16,7 +16,9 @@ deliberately unsupported: `/manifest.json` returns the same `404` body as an unk
 probing learns nothing.
 
 `behaviorHints.configurable: true` makes Nuvio offer a **Configure** action that opens
-`https://your-host/configure`.
+`https://your-host/<token>/configure`, not `https://your-host/configure`. The token-scoped page lets
+you paste one direct media URL and press **Play**. It saves the link, then returns to Nuvio and tries
+to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if playback has not started.
 
 ## Manifest
 
