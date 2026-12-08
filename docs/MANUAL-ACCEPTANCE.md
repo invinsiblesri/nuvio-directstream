@@ -15,9 +15,9 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Toolchain | `npm install` | 422 packages installed |
 | Static checks | `npx tsc --noEmit` | exit 0 |
 | Lint | `npm run lint` | no warnings or errors |
-| Tests | `npm test` | 9 files, 94 passed, 1 skipped (optional Postgres test) |
+| Tests | `npm test` | 10 files, 102 passed, 1 skipped (optional Postgres test) |
 | Build | `npm run build` | production build succeeded, 11 static pages generated |
-| CI | GitHub Actions `CI` workflow | `verify` job passed in 57s: migration applied, 95 passed / 0 skipped, 11 static pages |
+| CI | GitHub Actions `CI` workflow | `verify` job passed in 1m4s: migration applied, 103 passed / 0 skipped, 11 static pages |
 | Accessibility | axe-core 4.14.1, 8 pages × 1440px and 390px | 0 violations after fixing primary-button contrast, icon-button names, description-list structure, heading order, and landmark labels |
 | Postgres migration | `npm run db:migrate` against real PostgreSQL 19.0 | `0001_init.sql` applied; second run skipped it (idempotent) |
 | Postgres repository | `TEST_DATABASE_URL=... npx vitest run tests/repository.test.ts` | 8 passed, contract test included—no skip |
@@ -50,6 +50,7 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Stored headers never leaked by API/stream/meta/logs | `tests/addon.test.ts`, `tests/headers-crypto.test.ts` |
 | Inspection statuses, capped reads, log redaction, missing Content-Length, HEAD fallback | `tests/inspect.test.ts` |
 | Duplicate URL, malformed JSON, non-http(s) scheme, malformed link ID, missing DB (503), cross-library access | `tests/api.test.ts` |
+| Release naming + TMDB | `tests/release-name.test.ts`; Title+Year cleanup, poster/logo/backdrop, Nuvio output fields; real Postgres migration `0003` |
 | Catalog sort by newest/oldest/name | `tests/repository.test.ts` |
 | Proxy Range 206, HEAD, rate limit, header stripping | `tests/proxy.test.ts` |
 | Add → catalog → meta → stream integration | `tests/addon.test.ts` |
