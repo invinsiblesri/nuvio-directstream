@@ -38,6 +38,12 @@ interface LinkDbRow {
   logo_url?: string | null;
   background_url?: string | null;
   release_year?: number | null;
+  transcode_provider?: string | null;
+  transcode_video_id?: string | null;
+  transcode_status?: string | null;
+  transcode_playback_url?: string | null;
+  transcode_error?: string | null;
+  transcode_updated_at?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -68,6 +74,12 @@ function mapLink(row: LinkDbRow): LinkRow {
     logoUrl: row.logo_url ?? null,
     backgroundUrl: row.background_url ?? null,
     releaseYear: row.release_year ?? null,
+    transcodeProvider: row.transcode_provider ?? null,
+    transcodeVideoId: row.transcode_video_id ?? null,
+    transcodeStatus: (row.transcode_status ?? null) as LinkRow["transcodeStatus"],
+    transcodePlaybackUrl: row.transcode_playback_url ?? null,
+    transcodeError: row.transcode_error ?? null,
+    transcodeUpdatedAt: row.transcode_updated_at ? new Date(row.transcode_updated_at) : null,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
@@ -179,13 +191,16 @@ export class PostgresRepository implements Repository {
           status, status_detail, http_status, inspected_at, size, mime,
           range_supported, auth_required, filename, final_host,
           encrypted_headers, header_count, proxy_enabled, expose_headers,
-          poster_url, logo_url, background_url, release_year
+          poster_url, logo_url, background_url, release_year,
+          transcode_provider, transcode_video_id, transcode_status,
+          transcode_playback_url, transcode_error, transcode_updated_at
         ) values (
           $1, $2, $3, $4, $5, $6,
           $7, $8, $9, $10, $11, $12,
           $13, $14, $15, $16,
           $17, $18, $19, $20,
-          $21, $22, $23, $24
+          $21, $22, $23, $24,
+          $25, $26, $27, $28, $29, $30
         ) returning *`,
         [
           input.id,
@@ -212,6 +227,12 @@ export class PostgresRepository implements Repository {
           input.logoUrl ?? null,
           input.backgroundUrl ?? null,
           input.releaseYear ?? null,
+          input.transcodeProvider ?? null,
+          input.transcodeVideoId ?? null,
+          input.transcodeStatus ?? null,
+          input.transcodePlaybackUrl ?? null,
+          input.transcodeError ?? null,
+          input.transcodeUpdatedAt ?? null,
         ],
       );
       return mapLink(result.rows[0]);
@@ -342,6 +363,12 @@ export class PostgresRepository implements Repository {
     if (patch.logoUrl !== undefined) add("logo_url", patch.logoUrl);
     if (patch.backgroundUrl !== undefined) add("background_url", patch.backgroundUrl);
     if (patch.releaseYear !== undefined) add("release_year", patch.releaseYear);
+    if (patch.transcodeProvider !== undefined) add("transcode_provider", patch.transcodeProvider);
+    if (patch.transcodeVideoId !== undefined) add("transcode_video_id", patch.transcodeVideoId);
+    if (patch.transcodeStatus !== undefined) add("transcode_status", patch.transcodeStatus);
+    if (patch.transcodePlaybackUrl !== undefined) add("transcode_playback_url", patch.transcodePlaybackUrl);
+    if (patch.transcodeError !== undefined) add("transcode_error", patch.transcodeError);
+    if (patch.transcodeUpdatedAt !== undefined) add("transcode_updated_at", patch.transcodeUpdatedAt);
 
     values.push(libraryId);
     const libraryIndex = values.length;

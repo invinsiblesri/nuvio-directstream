@@ -12,6 +12,7 @@ import { hostForLog, logInfo, logWarn } from "@/lib/logger";
 import type { Repository } from "@/lib/repository/interface";
 import { parseReleaseName, shortenReleaseName } from "@/lib/release-name";
 import { findTmdbMovieMetadata } from "@/lib/tmdb";
+import { ensureCloudflareTranscode } from "@/lib/transcode";
 import type {
   AddLinkInput,
   InspectionResult,
@@ -115,7 +116,7 @@ export async function addLink(
     proxy: row.proxyEnabled,
   });
 
-  return row;
+  return ensureCloudflareTranscode(repository, row);
 }
 
 export async function addOrReuseLink(
@@ -125,7 +126,7 @@ export async function addOrReuseLink(
 ): Promise<{ link: LinkRow; reused: boolean }> {
   const { hash } = normalizeUrlForHash(input.url);
   const existing = await repository.findLinkByUrlHash(libraryId, hash);
-  if (existing) return { link: existing, reused: true };
+  if (existing) return { link: await ensureCloudflareTranscode(repository, existing), reused: true };
 
   try {
     const link = await addLink(repository, libraryId, input);
@@ -202,7 +203,7 @@ export async function inspectSavedLink(
   });
 
   if (!updated) throw new ValidationError("The link no longer exists.");
-  return updated;
+  return ensureCloudflareTranscode(repository, updated);
 }
 
 export async function updateSavedLink(
@@ -275,6 +276,15 @@ export async function updateSavedLink(
 
   if (finalExpose && headerCount === 0) {
     throw new ValidationError("Add at least one request header before enabling player headers.");
+  }
+
+  if (headersChanged || urlChanged) {
+    patch.transcodeProvider = null;
+    patch.transcodeVideoId = null;
+    patch.transcodeStatus = null;
+    patch.transcodePlaybackUrl = null;
+    patch.transcodeError = null;
+    patch.transcodeUpdatedAt = null;
   }
 
   const updated = await repository.updateLink(libraryId, id, patch);

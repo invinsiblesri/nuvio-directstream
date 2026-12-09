@@ -22,6 +22,8 @@ export interface LinkDto {
   exposeHeaders: boolean;
   playbackMode: ReturnType<typeof playbackModeOf>;
   needsProxy: boolean;
+  transcodeStatus: LinkRow["transcodeStatus"] | null;
+  transcodeReady: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -54,6 +56,8 @@ export function linkToDto(link: LinkRow): LinkDto {
     exposeHeaders: link.exposeHeaders,
     playbackMode: playbackModeOf(link),
     needsProxy: needsProxyOf(link),
+    transcodeStatus: link.transcodeStatus ?? null,
+    transcodeReady: link.transcodeStatus === "ready" && Boolean(link.transcodePlaybackUrl),
     createdAt: link.createdAt.toISOString(),
     updatedAt: link.updatedAt.toISOString(),
   };

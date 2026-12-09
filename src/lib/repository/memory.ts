@@ -21,6 +21,7 @@ function cloneLink(row: LinkRow): LinkRow {
   return {
     ...row,
     inspectedAt: row.inspectedAt ? new Date(row.inspectedAt) : null,
+    transcodeUpdatedAt: row.transcodeUpdatedAt ? new Date(row.transcodeUpdatedAt) : null,
     createdAt: new Date(row.createdAt),
     updatedAt: new Date(row.updatedAt),
   };

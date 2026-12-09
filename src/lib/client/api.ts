@@ -27,6 +27,8 @@ export interface LinkDto {
   exposeHeaders: boolean;
   playbackMode: PlaybackMode;
   needsProxy: boolean;
+  transcodeStatus?: string | null;
+  transcodeReady?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -12,6 +12,7 @@ import type { Repository } from "@/lib/repository/interface";
 import type { LinkRow } from "@/lib/types";
 import { parseLinkId } from "@/lib/links";
 import { findTmdbMovieMetadata } from "@/lib/tmdb";
+import { ensureCloudflareTranscode } from "@/lib/transcode";
 import type { AddonStream } from "@/lib/addon/builders";
 import {
   buildCatalog,
@@ -183,8 +184,9 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       if (targetType === "movie") {
         const id = parseLinkId(rawRequestedId);
         if (id) {
-          const link = await repository!.getLink(library.id, id);
-          if (!link) return addonNotFound();
+          const storedLink = await repository!.getLink(library.id, id);
+          if (!storedLink) return addonNotFound();
+          const link = await ensureCloudflareTranscode(repository!, storedLink);
 
           return addonJson(
             buildStream(link, {
@@ -203,7 +205,10 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
         targetType,
         requestedId,
       );
-      const renderedStreams: AddonStream[] = titleStreams.flatMap((link) =>
+      const refreshedTitleStreams = await Promise.all(
+        titleStreams.map((link) => ensureCloudflareTranscode(repository!, link)),
+      );
+      const renderedStreams: AddonStream[] = refreshedTitleStreams.flatMap((link) =>
         buildStream(link, {
           origin,
           token: token as string,

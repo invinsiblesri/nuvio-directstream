@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -170,6 +170,24 @@ documented Nuvio addon deep link forces automatic playback.
 - forwards the `Range` header and preserves `206`/`Content-Range`;
 - strips origin `Set-Cookie`, `WWW-Authenticate`, and hop-by-hop headers;
 - caps how long the upstream request may run.
+
+### Cloudflare Stream transcode source (optional)
+
+When `CLOUDFLARE_STREAM_API_TOKEN` (Stream Write/Edit) and `CLOUDFLARE_ACCOUNT_ID` are configured,
+eligible links are copied to Cloudflare Stream in the background. Once Cloudflare reports `ready`,
+the stream response includes a second item beside the original:
+
+```json
+{
+  "name": "DirectStream Transcode",
+  "title": "Sintel Trailer (2006)",
+  "description": "Cloudflare Stream · 1080p H.264/AAC · Transcoded",
+  "url": "https://customer-<code>.cloudflarestream.com/<uid>/manifest/video.m3u8"
+}
+```
+
+Links with saved request headers are skipped because Stream copy cannot send custom headers. The
+original direct/proxy source is always preserved.
 
 ### Player headers mode (explicit opt-in)
 

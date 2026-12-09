@@ -23,6 +23,9 @@ export type PlaybackMode =
   | "inspect_only"
   | "player_headers";
 
+export type TranscodeProvider = "cloudflare";
+export type TranscodeStatus = "queued" | "processing" | "ready" | "error";
+
 export interface LibraryRow {
   id: string;
   tokenHash: string;
@@ -54,6 +57,12 @@ export interface LinkRow {
   logoUrl?: string | null;
   backgroundUrl?: string | null;
   releaseYear?: number | null;
+  transcodeProvider?: TranscodeProvider | string | null;
+  transcodeVideoId?: string | null;
+  transcodeStatus?: TranscodeStatus | null;
+  transcodePlaybackUrl?: string | null;
+  transcodeError?: string | null;
+  transcodeUpdatedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -83,6 +92,12 @@ export interface NewLinkRow {
   logoUrl?: string | null;
   backgroundUrl?: string | null;
   releaseYear?: number | null;
+  transcodeProvider?: TranscodeProvider | string | null;
+  transcodeVideoId?: string | null;
+  transcodeStatus?: TranscodeStatus | null;
+  transcodePlaybackUrl?: string | null;
+  transcodeError?: string | null;
+  transcodeUpdatedAt?: Date | null;
 }
 
 export interface LinkPatch {
@@ -108,6 +123,12 @@ export interface LinkPatch {
   logoUrl?: string | null;
   backgroundUrl?: string | null;
   releaseYear?: number | null;
+  transcodeProvider?: TranscodeProvider | string | null;
+  transcodeVideoId?: string | null;
+  transcodeStatus?: TranscodeStatus | null;
+  transcodePlaybackUrl?: string | null;
+  transcodeError?: string | null;
+  transcodeUpdatedAt?: Date | null;
 }
 
 export interface LibraryStats {
