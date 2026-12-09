@@ -1,4 +1,9 @@
 import {
+  enqueueBunnyTranscode,
+  getBunnyVideo,
+  hasBunnyStreamConfig,
+} from "@/lib/bunny-stream";
+import {
   copyCloudflareVideoFromUrl,
   getCloudflareVideo,
   hasCloudflareStreamConfig,
@@ -6,14 +11,23 @@ import {
 import { hostForLog, logInfo, logWarn } from "@/lib/logger";
 import { shortenReleaseName } from "@/lib/release-name";
 import type { Repository } from "@/lib/repository/interface";
-import type { LinkRow } from "@/lib/types";
+import type { LinkRow, TranscodeProvider } from "@/lib/types";
 
 const REFRESH_AFTER_MS = 20_000;
 
+function preferredProvider(): TranscodeProvider | null {
+  if (hasBunnyStreamConfig()) return "bunny";
+  if (hasCloudflareStreamConfig()) return "cloudflare";
+  return null;
+}
+
+function hasAnyTranscodeConfig(): boolean {
+  return preferredProvider() !== null;
+}
+
 function isEligibleForTranscode(link: LinkRow): boolean {
-  if (!hasCloudflareStreamConfig()) return false;
-  if (link.transcodeProvider && link.transcodeProvider !== "cloudflare") return false;
-  if (link.headerCount > 0) return false; // Cloudflare copy cannot send saved headers.
+  if (!hasAnyTranscodeConfig()) return false;
+  if (link.headerCount > 0) return false; // Never forward saved headers to a transcoding provider.
   if (link.status !== "ready" && link.status !== "possibly_compatible") return false;
 
   try {
@@ -25,7 +39,7 @@ function isEligibleForTranscode(link: LinkRow): boolean {
 }
 
 function cleanError(error: unknown): string {
-  const message = error instanceof Error ? error.message : "Cloudflare Stream request failed.";
+  const message = error instanceof Error ? error.message : "Transcode request failed.";
   return message
     .replace(/https?:\/\/[^\s"']+/gi, "[url]")
     .replace(/\s+/g, " ")
@@ -33,24 +47,36 @@ function cleanError(error: unknown): string {
     .slice(0, 300);
 }
 
-export async function enqueueCloudflareTranscode(
+export async function enqueueTranscode(
   repository: Repository,
   link: LinkRow,
 ): Promise<LinkRow> {
-  if (!isEligibleForTranscode(link)) return link;
-  if (link.transcodeVideoId || link.transcodeStatus === "queued" || link.transcodeStatus === "processing" || link.transcodeStatus === "ready") {
+  const provider = preferredProvider();
+  if (!provider || !isEligibleForTranscode(link)) return link;
+  if (
+    link.transcodeVideoId ||
+    link.transcodeStatus === "queued" ||
+    link.transcodeStatus === "processing" ||
+    link.transcodeStatus === "ready"
+  ) {
     return link;
   }
 
   try {
-    const result = await copyCloudflareVideoFromUrl({
-      url: link.originalUrl,
-      name: shortenReleaseName(link.displayName),
-      linkId: link.id,
-    });
+    const result =
+      provider === "bunny"
+        ? await enqueueBunnyTranscode({
+            url: link.originalUrl,
+            name: shortenReleaseName(link.displayName),
+          })
+        : await copyCloudflareVideoFromUrl({
+            url: link.originalUrl,
+            name: shortenReleaseName(link.displayName),
+            linkId: link.id,
+          });
 
     const updated = await repository.updateLink(link.libraryId, link.id, {
-      transcodeProvider: "cloudflare",
+      transcodeProvider: provider,
       transcodeVideoId: result.videoId,
       transcodeStatus: result.status,
       transcodePlaybackUrl: result.playbackUrl,
@@ -58,21 +84,23 @@ export async function enqueueCloudflareTranscode(
       transcodeUpdatedAt: new Date(),
     });
 
-    logInfo("transcode.cloudflare_started", {
+    logInfo("transcode.started", {
       host: hostForLog(link.originalUrl),
+      provider,
       status: result.status,
     });
     return updated ?? link;
   } catch (error) {
     const message = cleanError(error);
-    logWarn("transcode.cloudflare_failed", {
+    logWarn("transcode.failed", {
       host: hostForLog(link.originalUrl),
+      provider,
       reason: message,
     });
 
     try {
       const updated = await repository.updateLink(link.libraryId, link.id, {
-        transcodeProvider: "cloudflare",
+        transcodeProvider: provider,
         transcodeVideoId: null,
         transcodeStatus: "error",
         transcodePlaybackUrl: null,
@@ -86,21 +114,27 @@ export async function enqueueCloudflareTranscode(
   }
 }
 
-export async function refreshCloudflareTranscode(
+export async function refreshTranscode(
   repository: Repository,
   link: LinkRow,
 ): Promise<LinkRow> {
-  if (!hasCloudflareStreamConfig()) return link;
-  if (link.transcodeProvider !== "cloudflare" || !link.transcodeVideoId) return link;
+  const provider = link.transcodeProvider;
+  if (provider !== "bunny" && provider !== "cloudflare") return link;
+  if (provider === "bunny" && !hasBunnyStreamConfig()) return link;
+  if (provider === "cloudflare" && !hasCloudflareStreamConfig()) return link;
+  if (!link.transcodeVideoId) return link;
   if (link.transcodeStatus === "ready" || link.transcodeStatus === "error") return link;
 
   const updatedAt = link.transcodeUpdatedAt ? new Date(link.transcodeUpdatedAt).getTime() : 0;
   if (updatedAt && Date.now() - updatedAt < REFRESH_AFTER_MS) return link;
 
   try {
-    const result = await getCloudflareVideo(link.transcodeVideoId);
+    const result =
+      provider === "bunny"
+        ? await getBunnyVideo(link.transcodeVideoId)
+        : await getCloudflareVideo(link.transcodeVideoId);
     const updated = await repository.updateLink(link.libraryId, link.id, {
-      transcodeProvider: "cloudflare",
+      transcodeProvider: provider,
       transcodeVideoId: result.videoId,
       transcodeStatus: result.status,
       transcodePlaybackUrl: result.playbackUrl,
@@ -108,15 +142,15 @@ export async function refreshCloudflareTranscode(
       transcodeUpdatedAt: new Date(),
     });
     if (result.status === "ready") {
-      logInfo("transcode.cloudflare_ready", { host: hostForLog(link.originalUrl) });
+      logInfo("transcode.ready", { host: hostForLog(link.originalUrl), provider });
     }
     return updated ?? link;
   } catch (error) {
-    logWarn("transcode.cloudflare_refresh_failed", {
+    logWarn("transcode.refresh_failed", {
       host: hostForLog(link.originalUrl),
+      provider,
       reason: cleanError(error),
     });
-    // Throttle the next refresh without turning a transient failure into a permanent error.
     try {
       const updated = await repository.updateLink(link.libraryId, link.id, {
         transcodeUpdatedAt: new Date(),
@@ -128,11 +162,16 @@ export async function refreshCloudflareTranscode(
   }
 }
 
-export async function ensureCloudflareTranscode(
+export async function ensureTranscode(
   repository: Repository,
   link: LinkRow,
 ): Promise<LinkRow> {
-  if (!hasCloudflareStreamConfig()) return link;
-  if (!link.transcodeVideoId) return enqueueCloudflareTranscode(repository, link);
-  return refreshCloudflareTranscode(repository, link);
+  if (!hasAnyTranscodeConfig() && !link.transcodeVideoId) return link;
+  if (!link.transcodeVideoId) return enqueueTranscode(repository, link);
+  return refreshTranscode(repository, link);
 }
+
+/** Backward-compatible name used by earlier call sites. */
+export const ensureCloudflareTranscode = ensureTranscode;
+export const enqueueCloudflareTranscode = enqueueTranscode;
+export const refreshCloudflareTranscode = refreshTranscode;

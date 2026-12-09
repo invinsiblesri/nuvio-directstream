@@ -23,7 +23,7 @@ export type PlaybackMode =
   | "inspect_only"
   | "player_headers";
 
-export type TranscodeProvider = "cloudflare";
+export type TranscodeProvider = "cloudflare" | "bunny";
 export type TranscodeStatus = "queued" | "processing" | "ready" | "error";
 
 export interface LibraryRow {

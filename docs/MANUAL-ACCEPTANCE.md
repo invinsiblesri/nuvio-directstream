@@ -15,9 +15,9 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Toolchain | `npm install` | 422 packages installed |
 | Static checks | `npx tsc --noEmit` | exit 0 |
 | Lint | `npm run lint` | no warnings or errors |
-| Tests | `npm test` | 11 files, 112 passed, 1 skipped (optional Postgres test) |
+| Tests | `npm test` | 12 files, 117 passed, 1 skipped (optional Postgres test) |
 | Build | `npm run build` | production build succeeded, 11 static pages generated |
-| CI | GitHub Actions `CI` workflow | `verify` job: migration applied, 113 passed / 0 skipped, 11 static pages |
+| CI | GitHub Actions `CI` workflow | `verify` job: migration applied, 118 passed / 0 skipped, 11 static pages |
 | Accessibility | axe-core 4.14.1, 8 pages × 1440px and 390px | 0 violations after fixing primary-button contrast, icon-button names, description-list structure, heading order, and landmark labels |
 | Postgres migration | `npm run db:migrate` against real PostgreSQL 19.0 | `0001_init.sql` applied; second run skipped it (idempotent) |
 | Postgres repository | `TEST_DATABASE_URL=... npx vitest run tests/repository.test.ts` | 8 passed, contract test included—no skip |
@@ -51,7 +51,7 @@ Build environment: Windows, Node 24.11.1, npm 11.6.4, Chrome headless, developme
 | Inspection statuses, capped reads, log redaction, missing Content-Length, HEAD fallback | `tests/inspect.test.ts` |
 | Duplicate URL, malformed JSON, non-http(s) scheme, malformed link ID, missing DB (503), cross-library access | `tests/api.test.ts` |
 | Release naming + TMDB | `tests/release-name.test.ts`; Title+Year cleanup (including DS4K/RM4K/HEVC/10-bit tags), poster/logo/backdrop, cast/crew Nuvio fields; real Postgres migration `0003` |
-| Cloudflare transcode | `tests/cloudflare-stream.test.ts`; copy-from-URL auth/body, queued→ready lifecycle, ready HLS stream emission, header-link skip; migration `0004` |
+| External transcode (Bunny preferred / Cloudflare fallback) | `tests/bunny-stream.test.ts`, `tests/cloudflare-stream.test.ts`; fetch/copy-from-URL auth/body, queued→ready lifecycle, ready HLS stream emission, header-link skip; migration `0004` |
 | Duplicate paste reuse | `tests/api.test.ts`; `reuseExisting` returns the existing normalized link with `200` and `reused: true` instead of `409` |
 | Catalog sort by newest/oldest/name | `tests/repository.test.ts` |
 | Proxy Range 206, HEAD, rate limit, header stripping | `tests/proxy.test.ts` |

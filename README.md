@@ -216,6 +216,9 @@ signed-in device.
 | `TMDB_API_KEY` | Optional | TMDB v3 API key alternative to `TMDB_API_TOKEN`. |
 | `CLOUDFLARE_STREAM_API_TOKEN` | Optional | Cloudflare token with **Stream Write/Edit** for background 1080p H.264 transcoding. |
 | `CLOUDFLARE_ACCOUNT_ID` | Optional | Cloudflare account ID paired with the Stream token. |
+| `BUNNY_STREAM_API_KEY` | Optional | Bunny Stream library API key. Preferred transcode provider when set. |
+| `BUNNY_VIDEO_LIBRARY_ID` | Optional | Bunny Stream video library ID paired with the API key. |
+| `BUNNY_CDN_HOSTNAME` | Optional | Bunny CDN hostname override; Bunny `playlistUrl` from the API is used by default. |
 | `DEV_MEMORY_REPOSITORY` | Local only | `1` enables the in-memory repo in development; ignored everywhere else. |
 | `TEST_DATABASE_URL` | Optional | Enables the Postgres repository contract test. |
 
@@ -308,10 +311,13 @@ behavior this implementation relies on.
 Headers with neither proxy nor player-header mode are labeled **Needs proxy** instead of pretending
 they will work.
 
-When Cloudflare Stream env vars are configured, eligible public links are also copied to Cloudflare
-Stream in the background. Once ready, Nuvio shows an additional **DirectStream Transcode** source
-(1080p H.264/AAC HLS ladder) beside the original. Cloudflare ingests the source server-side; playback
-still streams. Links requiring saved headers are skipped because Stream copy cannot send them.
+When Bunny Stream (`BUNNY_STREAM_API_KEY` + `BUNNY_VIDEO_LIBRARY_ID`, preferred) or Cloudflare Stream
+env vars are configured, eligible public links are also copied to that provider in the background.
+Once ready, Nuvio shows an additional **DirectStream Transcode** source (1080p H.264/AAC HLS ladder)
+beside the original. The provider ingests the source server-side; playback still streams. Links
+requiring saved headers are skipped so saved header values are never forwarded to a third party.
+For Bunny direct playlist playback in native apps, disable Token Authentication / Block Direct URL
+File Access in the Bunny library Security settings if playlists return 403.
 
 ## Security model
 
@@ -353,8 +359,8 @@ The suite covers:
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 
-Current result: **11 test files, 112 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
-set, the Postgres contract test runs too: **11 files, 113 passed**. GitHub Actions always supplies that
+Current result: **12 test files, 117 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+set, the Postgres contract test runs too: **12 files, 118 passed**. GitHub Actions always supplies that
 URL, so CI never skips it.
 
 ### Continuous integration
@@ -372,11 +378,11 @@ identical copy for reference.
 - Signed URLs expire. Re-test and replace them when the origin starts returning 404/410.
 - The compatibility proxy is subject to hosting bandwidth and duration limits.
 - HLS/DASH manifests are classified honestly but not rewritten or fully validated.
-- The addon supplies the original stream URL (or the optional range-streaming proxy). With Cloudflare
-  Stream configured, a ready transcoded HLS source is added, but x265/HEVC 10-bit, 4K/HDR/Dolby
-  Vision, AV1, and unusual audio/containers can still depend on the Nuvio player engine, device
-  hardware/OS decoders, display, and source compatibility. Transcoding incurs provider storage/delivery
-  charges and copies ingest at the provider.
+- The addon supplies the original stream URL (or the optional range-streaming proxy). With Bunny or
+  Cloudflare Stream configured, a ready transcoded HLS source is added, but x265/HEVC 10-bit,
+  4K/HDR/Dolby Vision, AV1, and unusual audio/containers can still depend on the Nuvio player engine,
+  device hardware/OS decoders, display, and source compatibility. Transcoding incurs provider
+  storage/delivery charges and copies ingest at the provider.
 - Real-device Nuvio playback and real large-file proxying are listed as manual acceptance items in
   [docs/MANUAL-ACCEPTANCE.md](docs/MANUAL-ACCEPTANCE.md).
 

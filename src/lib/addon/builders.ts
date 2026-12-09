@@ -249,14 +249,16 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
         parsed.protocol === "https:" &&
         (parsed.hostname === "cloudflarestream.com" ||
           parsed.hostname.endsWith(".cloudflarestream.com"));
-      if (isCloudflarePlayback) {
+      const isBunnyPlayback =
+        parsed.protocol === "https:" && parsed.hostname.endsWith(".b-cdn.net");
+      if (isCloudflarePlayback || isBunnyPlayback) {
         const transcodeHints: NonNullable<AddonStream["behaviorHints"]> = {};
         if (streamFilename) transcodeHints.filename = streamFilename;
         streams.push({
           name: "DirectStream Transcode",
           title: shortenReleaseName(link.displayName),
           description: [
-            "Cloudflare Stream",
+            link.transcodeProvider === "bunny" ? "Bunny Stream" : "Cloudflare Stream",
             "1080p H.264/AAC",
             "Transcoded",
             ...(link.mime ? [link.mime] : []),

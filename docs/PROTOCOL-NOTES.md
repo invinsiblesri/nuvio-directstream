@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -171,23 +171,26 @@ documented Nuvio addon deep link forces automatic playback.
 - strips origin `Set-Cookie`, `WWW-Authenticate`, and hop-by-hop headers;
 - caps how long the upstream request may run.
 
-### Cloudflare Stream transcode source (optional)
+### External transcode source (optional: Bunny preferred, Cloudflare fallback)
 
-When `CLOUDFLARE_STREAM_API_TOKEN` (Stream Write/Edit) and `CLOUDFLARE_ACCOUNT_ID` are configured,
-eligible links are copied to Cloudflare Stream in the background. Once Cloudflare reports `ready`,
-the stream response includes a second item beside the original:
+When Bunny Stream (`BUNNY_STREAM_API_KEY` + `BUNNY_VIDEO_LIBRARY_ID`) is configured it is preferred;
+otherwise `CLOUDFLARE_STREAM_API_TOKEN` (Stream Write/Edit) + `CLOUDFLARE_ACCOUNT_ID` are used.
+Eligible links are copied to the provider in the background. Once the provider reports `ready`, the
+stream response includes a second item beside the original:
 
 ```json
 {
   "name": "DirectStream Transcode",
   "title": "Sintel Trailer (2006)",
-  "description": "Cloudflare Stream · 1080p H.264/AAC · Transcoded",
-  "url": "https://customer-<code>.cloudflarestream.com/<uid>/manifest/video.m3u8"
+  "description": "Bunny Stream · 1080p H.264/AAC · Transcoded",
+  "url": "https://<cdn-host>/<video-id>/playlist.m3u8"
 }
 ```
 
-Links with saved request headers are skipped because Stream copy cannot send custom headers. The
-original direct/proxy source is always preserved.
+Links with saved request headers are skipped so saved header values are never forwarded to a third
+party. The original direct/proxy source is always preserved. For Bunny, direct playlist access in
+native apps requires Token Authentication / Block Direct URL File Access to be off in the library
+security settings (otherwise playlists return 403).
 
 ### Player headers mode (explicit opt-in)
 
