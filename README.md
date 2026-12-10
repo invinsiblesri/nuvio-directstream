@@ -311,6 +311,27 @@ behavior this implementation relies on.
 Headers with neither proxy nor player-header mode are labeled **Needs proxy** instead of pretending
 they will work.
 
+### DirectStream Movi (external high bitrate player)
+
+Unless a saved link is **Inspect only**, Nuvio also receives a separate **DirectStream Movi** source.
+Choosing it opens a token-scoped web page at `/[token]/movi/[id]` containing
+[Movi-player](https://github.com/mrujjwalg/movi-player) `0.4.1`. The original Nuvio stream is
+preserved. Movi is an external browser player; Nuvio’s `externalUrl` handoff does **not** replace its
+in-app renderer or guarantee high bitrate support on every device.
+
+Movi streams from `/[token]/movi-play/[id]`, not from an exposed origin URL. This endpoint uses the
+existing saved source, encrypted headers, SSRF checks, `Range` / `206`, `Content-Range`, CORS, cache,
+and token checks. It does **not** require Compatibility proxy mode and never sends saved header values
+to the browser. Source playback is original quality; nothing is re-encoded or transcoded.
+
+The embedded player uses `renderer="canvas"`, `controls`, `playsinline`, and `buffersize="32"`. Actual
+playback still requires sufficient network speed plus browser/device support for the source’s video
+codec, container, audio, bit depth, HDR, and resolution. In particular, x265/HEVC, DS4k, RM4k, AV1,
+Dolby Vision, 4K, and very high bitrate sources are not universally supported. Movi’s `buffersize`
+setting limits its sliding-window target, but Movi itself can read ahead or fully cache files when
+allowed; it is not a separate DirectStream no-full-download guarantee. No VPS is required for this
+integration; a VPS/CDN would only be needed separately for source delivery, proxying, or transcoding.
+
 When Bunny Stream (`BUNNY_STREAM_API_KEY` + `BUNNY_VIDEO_LIBRARY_ID`, preferred) or Cloudflare Stream
 env vars are configured, eligible public links are also copied to that provider in the background.
 Once ready, Nuvio shows an additional **DirectStream Transcode** source (1080p H.264/AAC HLS ladder)
@@ -358,10 +379,11 @@ The suite covers:
 - Proxy: Range → 206, `Content-Range`, HEAD, allow-listed response headers, cookie/auth-header
   stripping, rate limit
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
+- Movi: original stream preservation, token-scoped `externalUrl`, matching-token auth, Inspect only
+  exclusion
 
-Current result: **12 test files, 117 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
-set, the Postgres contract test runs too: **12 files, 118 passed**. GitHub Actions always supplies that
-URL, so CI never skips it.
+Current result: **13 test files, 120 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+set, the Postgres contract test runs too. GitHub Actions always supplies that URL, so CI never skips it.
 
 ### Continuous integration
 

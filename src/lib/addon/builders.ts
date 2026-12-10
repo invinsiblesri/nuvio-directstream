@@ -241,6 +241,16 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
   if (Object.keys(hints).length > 0) stream.behaviorHints = hints;
 
   const streams: AddonStream[] = [stream];
+  if (playbackModeOf(link) !== "inspect_only") {
+    streams.push({
+      name: "DirectStream Movi",
+      title: shortenReleaseName(link.displayName),
+      description:
+        "Open in Movi · original high bitrate · browser/device codec support varies",
+      externalUrl: `${trimOrigin(options.origin)}/${encodeURIComponent(options.token)}/movi/${encodeURIComponent(link.id)}`,
+    });
+  }
+
   const transcodeUrl = link.transcodePlaybackUrl?.trim();
   if (link.transcodeStatus === "ready" && transcodeUrl) {
     try {

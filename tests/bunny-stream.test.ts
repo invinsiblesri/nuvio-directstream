@@ -209,13 +209,14 @@ describe("Bunny transcode lifecycle", () => {
     expect(ready.transcodeStatus).toBe("ready");
 
     const streams = buildStream(ready, { origin: "https://addon.example", token: "tok" }).streams;
-    expect(streams).toHaveLength(2);
-    expect(streams[1]).toMatchObject({
+    expect(streams).toHaveLength(3);
+    expect(streams[1]).toMatchObject({ name: "DirectStream Movi" });
+    expect(streams[2]).toMatchObject({
       name: "DirectStream Transcode",
       url: "https://vz-test.b-cdn.net/bunny-guid-9/playlist.m3u8",
     });
-    expect(streams[1].description).toContain("Bunny Stream");
-    expect(streams[1].description).toContain("1080p H.264/AAC");
+    expect(streams[2].description).toContain("Bunny Stream");
+    expect(streams[2].description).toContain("1080p H.264/AAC");
   });
 
   it("skips header-protected links without forwarding saved headers", async () => {

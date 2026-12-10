@@ -72,7 +72,7 @@ describe("Nuvio addon endpoints", () => {
     const manifest = await response.json();
     expect(manifest).toMatchObject({
       id: "io.github.invinsiblesri.nuvio-directstream",
-      version: "0.1.6",
+      version: "0.1.7",
       name: "Nuvio DirectStream",
       types: ["movie", "series"],
       // No idPrefixes: inject Add Direct Link into existing Nuvio titles too.
@@ -107,15 +107,16 @@ describe("Nuvio addon endpoints", () => {
 
     const movieResponse = await call(token, ["stream", "movie", "tt1366182.json"], repository);
     const movie = await movieResponse.json();
-    expect(movie.streams).toHaveLength(2);
+    expect(movie.streams).toHaveLength(3);
     expect(movie.streams[0]).toMatchObject({
       name: "DirectStream",
       url: `${server.origin}/video.mp4`,
     });
-    expect(movie.streams[1]).toMatchObject({ title: "Add Direct Link" });
-    expect(movie.streams[1].externalUrl).toContain(`/${token}/configure?`);
-    expect(new URL(movie.streams[1].externalUrl).searchParams.get("id")).toBe("tt1366182");
-    expect(new URL(movie.streams[1].externalUrl).searchParams.get("type")).toBe("movie");
+    expect(movie.streams[1]).toMatchObject({ name: "DirectStream Movi" });
+    expect(movie.streams[2]).toMatchObject({ title: "Add Direct Link" });
+    expect(movie.streams[2].externalUrl).toContain(`/${token}/configure?`);
+    expect(new URL(movie.streams[2].externalUrl).searchParams.get("id")).toBe("tt1366182");
+    expect(new URL(movie.streams[2].externalUrl).searchParams.get("type")).toBe("movie");
 
     const seriesResponse = await call(token, ["stream", "series", "tt0000002%3A1%3A3.json"], repository);
     const series = await seriesResponse.json();
@@ -163,7 +164,7 @@ describe("Nuvio addon endpoints", () => {
       repository,
     );
     const stream = await response.json();
-    expect(stream.streams).toHaveLength(1);
+    expect(stream.streams).toHaveLength(2);
     expect(stream.streams[0].url).toBe(link.originalUrl);
     expect(stream.streams[0].name).toBe("DirectStream");
   });
