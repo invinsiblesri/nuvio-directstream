@@ -18,9 +18,14 @@ import {
   buildCatalog,
   buildManifest,
   buildMeta,
+  buildSeriesPlaylistCatalog,
+  buildSeriesPlaylistMeta,
   buildStream,
   buildTitleAddInStream,
+  DIRECTSTREAM_PLAYLIST_ID,
+  parsePlaylistEpisode,
 } from "@/lib/addon/builders";
+import { playbackModeOf } from "@/lib/links";
 import { addonHeaders, addonJson, addonNotFound } from "@/lib/addon/headers";
 import { handlePlay } from "@/lib/addon/play";
 
@@ -64,9 +69,9 @@ function methodNotAllowed(): Response {
   return addonJson({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD, OPTIONS" });
 }
 
-function parseSkip(path: string[]): number | null {
-  if (path.length === 3 && path[2] === `${CATALOG_ID}.json`) return 0;
-  if (path.length === 4 && path[2] === CATALOG_ID && path[3].endsWith(".json")) {
+function parseSkip(path: string[], catalogId = CATALOG_ID): number | null {
+  if (path.length === 3 && path[2] === `${catalogId}.json`) return 0;
+  if (path.length === 4 && path[2] === catalogId && path[3].endsWith(".json")) {
     const extra = path[3].slice(0, -5);
     const params = new URLSearchParams(extra);
     const raw = params.get("skip");
@@ -160,6 +165,20 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       return addonJson(buildCatalog(links, origin));
     }
 
+    if (parts[0] === "catalog" && parts[1] === "series") {
+      const skip = parseSkip(parts, DIRECTSTREAM_PLAYLIST_ID);
+      if (skip === null) return addonNotFound();
+      if (skip > 0) return addonJson({ metas: [] });
+
+      // A single playlist needs all saved sources, then pagination applies to episodes inside it.
+      const { links } = await repository!.listLinks(library.id, {
+        limit: 100,
+        offset: 0,
+        sort: "oldest",
+      });
+      return addonJson(buildSeriesPlaylistCatalog(links, origin));
+    }
+
     if (parts[0] === "meta" && parts[1] === "movie" && parts.length === 3) {
       const id = parseLinkId(parts[2]);
       if (!id) return addonNotFound();
@@ -167,6 +186,20 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       if (!link) return addonNotFound();
       const metadata = await findTmdbMovieMetadata(link.displayName);
       return addonJson(buildMeta(link, origin, metadata));
+    }
+
+    if (
+      parts[0] === "meta" &&
+      parts[1] === "series" &&
+      parts.length === 3 &&
+      parts[2] === `${DIRECTSTREAM_PLAYLIST_ID}.json`
+    ) {
+      const { links } = await repository!.listLinks(library.id, {
+        limit: 100,
+        offset: 0,
+        sort: "oldest",
+      });
+      return addonJson(buildSeriesPlaylistMeta(links, origin));
     }
 
     if (
@@ -196,6 +229,28 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
             }),
           );
         }
+      }
+
+      // DirectStream Playlist exposes each saved link as an ordered series episode.
+      const playlistEpisode = targetType === "series" ? parsePlaylistEpisode(requestedId) : null;
+      if (playlistEpisode !== null) {
+        const { links } = await repository!.listLinks(library.id, {
+          limit: 100,
+          offset: 0,
+          sort: "oldest",
+        });
+        const playlistLinks = links.filter((link) => playbackModeOf(link) !== "inspect_only");
+        const savedLink = playlistLinks[playlistEpisode - 1];
+        if (!savedLink) return addonNotFound();
+
+        const link = await ensureCloudflareTranscode(repository!, savedLink);
+        return addonJson(
+          buildStream(link, {
+            origin,
+            token: token as string,
+            exposedHeaders: exposedHeadersFor(link),
+          }),
+        );
       }
 
       // Inject an Add Direct Link source into an existing Nuvio title/episode.

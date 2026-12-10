@@ -42,7 +42,7 @@ describe("DirectStream Movi external source", () => {
     const streams = buildStream(link, { origin: "https://addon.example/", token }).streams;
 
     expect(streams[0]).toMatchObject({
-      name: "DirectStream",
+      name: "High Bitrate Movie 2026",
       url: link.originalUrl,
     });
     expect(streams[1]).toMatchObject({

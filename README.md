@@ -381,8 +381,10 @@ The suite covers:
 - Integration: add → catalog → meta → stream, pagination, rotation, CORS/OPTIONS
 - Movi: original stream preservation, token-scoped `externalUrl`, matching-token auth, Inspect only
   exclusion
+- Source selection: full title, `Not reported` audio/subtitle details, unverified release-tag language
+  hints with country-flag badges, ordered series/playlist episodes and episode source routing
 
-Current result: **13 test files, 120 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+Current result: **14 test files, 123 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
 set, the Postgres contract test runs too. GitHub Actions always supplies that URL, so CI never skips it.
 
 ### Continuous integration

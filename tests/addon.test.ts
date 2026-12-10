@@ -72,7 +72,7 @@ describe("Nuvio addon endpoints", () => {
     const manifest = await response.json();
     expect(manifest).toMatchObject({
       id: "io.github.invinsiblesri.nuvio-directstream",
-      version: "0.1.8",
+      version: "0.1.9",
       name: "Nuvio DirectStream",
       types: ["movie", "series"],
       // No idPrefixes: inject Add Direct Link into existing Nuvio titles too.
@@ -82,6 +82,11 @@ describe("Nuvio addon endpoints", () => {
           type: "movie",
           id: "direct-links",
           name: "Direct Links",
+        },
+        {
+          type: "series",
+          id: "directstream-playlist",
+          name: "DirectStream Playlist",
         },
       ],
       behaviorHints: { configurable: true },
@@ -109,7 +114,7 @@ describe("Nuvio addon endpoints", () => {
     const movie = await movieResponse.json();
     expect(movie.streams).toHaveLength(3);
     expect(movie.streams[0]).toMatchObject({
-      name: "DirectStream",
+      name: "video",
       url: `${server.origin}/video.mp4`,
     });
     expect(movie.streams[1]).toMatchObject({ name: "DirectStream Movi" });
@@ -166,7 +171,7 @@ describe("Nuvio addon endpoints", () => {
     const stream = await response.json();
     expect(stream.streams).toHaveLength(2);
     expect(stream.streams[0].url).toBe(link.originalUrl);
-    expect(stream.streams[0].name).toBe("DirectStream");
+    expect(stream.streams[0].name).toBe("video");
   });
 
   it("supports skip pagination", async () => {
@@ -292,6 +297,6 @@ describe("Nuvio addon endpoints", () => {
     expect(stream.streams[0].url).toBe(
       `https://addon.example/${encodeURIComponent(token)}/play/${link.id}`,
     );
-    expect(stream.streams[0].name).toBe("DirectStream Proxy");
+    expect(stream.streams[0].name).toBe("proxy");
   });
 });

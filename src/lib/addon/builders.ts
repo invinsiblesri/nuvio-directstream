@@ -9,6 +9,11 @@ import {
 } from "@/lib/constants";
 import { formatBytes, formatDateUtc, STATUS_LABELS } from "@/lib/format";
 import { playbackFilename, shortenReleaseName } from "@/lib/release-name";
+import {
+  detectReleaseLanguageHints,
+  languageFlag,
+  languageFlagUrl,
+} from "@/lib/source-language-hints";
 import { directStreamId, needsProxyOf, playbackModeOf } from "@/lib/links";
 import type { LinkRow } from "@/lib/types";
 import type { TmdbMovieMetadata } from "@/lib/tmdb";
@@ -50,6 +55,13 @@ export function buildManifest(origin: string) {
         type: "movie",
         id: CATALOG_ID,
         name: CATALOG_NAME,
+        extra: [{ name: "skip" }],
+        pageSize: PAGE_SIZE,
+      },
+      {
+        type: "series",
+        id: DIRECTSTREAM_PLAYLIST_ID,
+        name: DIRECTSTREAM_PLAYLIST_NAME,
         extra: [{ name: "skip" }],
         pageSize: PAGE_SIZE,
       },
@@ -150,6 +162,74 @@ export function buildMeta(
   };
 }
 
+export const DIRECTSTREAM_PLAYLIST_ID = "directstream-playlist";
+export const DIRECTSTREAM_PLAYLIST_NAME = "DirectStream Playlist";
+
+function playlistEpisodeId(episodeNumber: number): string {
+  return `${DIRECTSTREAM_PLAYLIST_ID}:1:${episodeNumber}`;
+}
+
+export function buildSeriesPlaylistMeta(links: LinkRow[], origin: string) {
+  const poster = links.find((link) => link.posterUrl)?.posterUrl ?? posterUrl(origin, "playlist");
+  const background = links.find((link) => link.backgroundUrl)?.backgroundUrl ?? backgroundUrl(origin);
+  const sourceLinks = links.filter((link) => playbackModeOf(link) !== "inspect_only");
+
+  return {
+    meta: {
+      id: DIRECTSTREAM_PLAYLIST_ID,
+      type: "series" as const,
+      name: DIRECTSTREAM_PLAYLIST_NAME,
+      poster,
+      posterShape: "poster",
+      background,
+      description:
+        "Saved DirectStream links as an ordered playlist. Episodes are separate authorized sources, not chapters inside one movie.",
+      releaseInfo: `${sourceLinks.length} episode${sourceLinks.length === 1 ? "" : "s"}`,
+      videos: sourceLinks.map((link, index) => {
+        const episodeNumber = index + 1;
+        const title = shortenReleaseName(link.displayName).trim() || `Episode ${episodeNumber}`;
+        return {
+          id: playlistEpisodeId(episodeNumber),
+          title,
+          season: 1,
+          episode: episodeNumber,
+          released: link.inspectedAt?.toISOString(),
+          thumbnail: link.posterUrl ?? posterUrl(origin, link.id),
+          overview: `${link.host} · ${link.mime ?? "Direct stream"}`,
+          available: playbackModeOf(link) !== "inspect_only",
+        };
+      }),
+    },
+  };
+}
+
+export function buildSeriesPlaylistCatalog(links: LinkRow[], origin: string) {
+  const series = buildSeriesPlaylistMeta(links, origin).meta;
+  return {
+    metas: [
+      {
+        id: series.id,
+        type: "series",
+        name: series.name,
+        poster: series.poster,
+        posterShape: series.posterShape,
+        background: series.background,
+        releaseInfo: series.releaseInfo,
+        description: series.description,
+      },
+    ],
+  };
+}
+
+export function parsePlaylistEpisode(value: string): number | null {
+  const cleaned = value.endsWith(".json") ? value.slice(0, -5) : value;
+  const match = new RegExp(`^${DIRECTSTREAM_PLAYLIST_ID}:1:(\\d+)$`, "i").exec(cleaned);
+  if (!match) return null;
+  const episodeNumber = Number.parseInt(match[1], 10);
+  if (!Number.isSafeInteger(episodeNumber) || episodeNumber < 1) return null;
+  return episodeNumber;
+}
+
 export function buildTitleAddInStream(options: {
   origin: string;
   token: string;
@@ -175,6 +255,18 @@ export interface AddonStream {
   description?: string;
   url?: string;
   externalUrl?: string;
+  /** Language badges rendered by Nuvio; release-tag hints are not verified tracks. */
+  badges?: Array<{
+    name: string;
+    imageURL: string;
+    tagColor: string;
+    tagStyle: string;
+    textColor: string;
+    borderColor: string;
+  }>;
+  /** Protocol extensions for Nuvio builds that expose source language lists. */
+  audioLanguages?: string[];
+  subtitleLanguages?: string[];
   behaviorHints?: {
     filename?: string;
     videoSize?: number;
@@ -192,6 +284,19 @@ export interface StreamBuildOptions {
   token: string;
   /** Only supplied when the user explicitly enabled player headers. */
   exposedHeaders?: Record<string, string>;
+}
+
+function languageBadge(name: string, kind: "Audio" | "Subtitles"): NonNullable<AddonStream["badges"]>[number] | null {
+  const imageURL = languageFlagUrl(name);
+  if (!imageURL) return null;
+  return {
+    name: `${kind} · ${name}`,
+    imageURL,
+    tagColor: "#2189ff",
+    tagStyle: "filled",
+    textColor: "#ffffff",
+    borderColor: "#2189ff",
+  };
 }
 
 export function buildStream(link: LinkRow, options: StreamBuildOptions): { streams: AddonStream[] } {
@@ -218,11 +323,41 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
     description.push("Request headers are sent to your player.");
   }
 
+  const fullTitle =
+    shortenReleaseName(link.displayName).trim() || link.displayName.trim() || "Untitled link";
+  const releaseHints = detectReleaseLanguageHints([
+    link.displayName,
+    link.filename,
+    link.originalUrl,
+  ]);
+  const audioLanguages = releaseHints.audioLanguages;
+  const subtitleLanguages = releaseHints.subtitleLanguages;
+  const languageChips = (languages: string[]) =>
+    languages.map((name) => `${languageFlag(name)} ${name}`).join(", ");
+  const audioLine = audioLanguages.length
+    ? `Audio languages (release tag; unverified): ${languageChips(audioLanguages)}`
+    : "Audio languages: Not reported";
+  const subtitleLine = subtitleLanguages.length
+    ? `Subtitles (release tag; unverified): ${languageChips(subtitleLanguages)}`
+    : releaseHints.hasSubtitleTag
+      ? "Subtitles: Included; languages not reported"
+      : "Subtitles: Not reported";
+
+  description.push(`Source · ${proxy ? "DirectStream Proxy" : "DirectStream"}`, audioLine, subtitleLine);
+
+  const languageBadges = [
+    ...audioLanguages.map((name) => languageBadge(name, "Audio")),
+    ...subtitleLanguages.map((name) => languageBadge(name, "Subtitles")),
+  ].filter((badge): badge is NonNullable<typeof badge> => badge !== null);
+
   const stream: AddonStream = {
-    name: proxy ? "DirectStream Proxy" : "DirectStream",
-    title: shortenReleaseName(link.displayName),
-    description: description.join(" · "),
+    name: fullTitle,
+    title: fullTitle,
+    description: description.join("\n"),
     url,
+    audioLanguages,
+    subtitleLanguages,
+    ...(languageBadges.length ? { badges: languageBadges } : {}),
   };
 
   const hints: NonNullable<typeof stream.behaviorHints> = {};
