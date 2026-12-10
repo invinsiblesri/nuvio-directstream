@@ -67,7 +67,7 @@ export function SiteFooter() {
           </span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="font-mono">v0.1.7</span>
+          <span className="font-mono">v0.1.8</span>
           <a
             href="https://github.com/invinsiblesri/nuvio-directstream"
             className="inline-flex items-center gap-1.5 transition hover:text-mist-200"

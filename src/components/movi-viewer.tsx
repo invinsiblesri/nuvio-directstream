@@ -30,16 +30,16 @@ export function MoviViewer({ src, title }: { src: string; title: string }) {
     async function mount() {
       setPlaybackState("loading");
       try {
-        await import("movi-player");
+        await import("movi-player/element/slim");
         if (disposed || !container) return;
 
         player = document.createElement("movi-player") as MoviElement;
-        player.setAttribute(
-          "src",
-          new URL(src, window.location.origin).toString(),
-        );
         player.setAttribute("title", title.slice(0, 200));
         player.setAttribute("renderer", "canvas");
+        player.setAttribute(
+          "wasmurl",
+          new URL("/movi-player/movi.wasm", window.location.origin).toString(),
+        );
         player.setAttribute("controls", "");
         player.setAttribute("playsinline", "");
         // Movi's tested small-buffer mode. Original quality is not transcoded;
@@ -54,6 +54,10 @@ export function MoviViewer({ src, title }: { src: string; title: string }) {
         player.addEventListener("playing", onReady);
         player.addEventListener("error", onError);
         player.addEventListener("statechange", onStateChange);
+        player.setAttribute(
+          "src",
+          new URL(src, window.location.origin).toString(),
+        );
 
         container.replaceChildren(player);
       } catch {
