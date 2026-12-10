@@ -14,6 +14,10 @@ import {
   languageFlag,
   languageFlagUrl,
 } from "@/lib/source-language-hints";
+import {
+  detectSourceQualityTags,
+  qualityBadgeImageUrl,
+} from "@/lib/source-quality-tags";
 import { directStreamId, needsProxyOf, playbackModeOf } from "@/lib/links";
 import type { LinkRow } from "@/lib/types";
 import type { TmdbMovieMetadata } from "@/lib/tmdb";
@@ -267,6 +271,8 @@ export interface AddonStream {
   /** Protocol extensions for Nuvio builds that expose source language lists. */
   audioLanguages?: string[];
   subtitleLanguages?: string[];
+  /** Quality/release tags inferred from source naming; not verified media inspection. */
+  qualityTags?: string[];
   behaviorHints?: {
     filename?: string;
     videoSize?: number;
@@ -349,6 +355,25 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
     ...audioLanguages.map((name) => languageBadge(name, "Audio")),
     ...subtitleLanguages.map((name) => languageBadge(name, "Subtitles")),
   ].filter((badge): badge is NonNullable<typeof badge> => badge !== null);
+  const qualityTags = detectSourceQualityTags([
+    link.displayName,
+    link.filename,
+    link.originalUrl,
+  ]);
+  const qualityBadges = qualityTags.map((quality) => ({
+    name: quality.label,
+    imageURL: qualityBadgeImageUrl(trimOrigin(options.origin), quality),
+    tagColor: quality.accent,
+    tagStyle: "filled",
+    textColor: "#ffffff",
+    borderColor: quality.accent,
+  }));
+  const badges = [...qualityBadges, ...languageBadges];
+  if (qualityTags.length) {
+    description.push(
+      `Quality tags (release tag; unverified): ${qualityTags.map((quality) => quality.label).join(" · ")}`,
+    );
+  }
 
   const stream: AddonStream = {
     name: fullTitle,
@@ -357,7 +382,8 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
     url,
     audioLanguages,
     subtitleLanguages,
-    ...(languageBadges.length ? { badges: languageBadges } : {}),
+    qualityTags: qualityTags.map((quality) => quality.label),
+    ...(badges.length ? { badges } : {}),
   };
 
   const hints: NonNullable<typeof stream.behaviorHints> = {};

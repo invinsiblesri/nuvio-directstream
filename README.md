@@ -383,8 +383,11 @@ The suite covers:
   exclusion
 - Source selection: full title, `Not reported` audio/subtitle details, unverified release-tag language
   hints with country-flag badges, ordered series/playlist episodes and episode source routing
+- Premium quality: glowing badges for recognized resolution, codec, HDR, release, audio, `DS4k`,
+  `RM4k`, `2160p`, `1080p`, `720p`, `4K`, `8K`, `BluRay`, `WEB-DL`, `WEBRip`, `DDP5.1`, `MULTi`,
+  and other source tags; generated badges can be rebuilt with `npm run assets:quality`
 
-Current result: **14 test files, 123 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+Current result: **15 test files, 126 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
 set, the Postgres contract test runs too. GitHub Actions always supplies that URL, so CI never skips it.
 
 ### Continuous integration

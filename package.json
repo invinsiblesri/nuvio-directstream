@@ -1,6 +1,6 @@
 {
   "name": "nuvio-directstream",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "description": "A token-scoped Nuvio addon for playing authorized direct media links.",
   "license": "MIT",
@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "gen:key": "node scripts/gen-key.mjs",
-    "assets": "node scripts/generate-assets.mjs"
+    "assets": "node scripts/generate-assets.mjs",
+    "assets:quality": "node scripts/generate-quality-badges.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
