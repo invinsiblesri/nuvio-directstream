@@ -12,7 +12,7 @@ import type { Repository } from "@/lib/repository/interface";
 import type { LinkRow } from "@/lib/types";
 import { parseLinkId } from "@/lib/links";
 import { findTmdbMovieMetadata } from "@/lib/tmdb";
-import { ensureCloudflareTranscode } from "@/lib/transcode";
+// Original-source only: no external transcoding provider is called.
 import type { AddonStream } from "@/lib/addon/builders";
 import {
   buildCatalog,
@@ -219,13 +219,11 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
         if (id) {
           const storedLink = await repository!.getLink(library.id, id);
           if (!storedLink) return addonNotFound();
-          const link = await ensureCloudflareTranscode(repository!, storedLink);
-
           return addonJson(
-            buildStream(link, {
+            buildStream(storedLink, {
               origin,
               token: token as string,
-              exposedHeaders: exposedHeadersFor(link),
+              exposedHeaders: exposedHeadersFor(storedLink),
             }),
           );
         }
@@ -243,12 +241,11 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
         const savedLink = playlistLinks[playlistEpisode - 1];
         if (!savedLink) return addonNotFound();
 
-        const link = await ensureCloudflareTranscode(repository!, savedLink);
         return addonJson(
-          buildStream(link, {
+          buildStream(savedLink, {
             origin,
             token: token as string,
-            exposedHeaders: exposedHeadersFor(link),
+            exposedHeaders: exposedHeadersFor(savedLink),
           }),
         );
       }
@@ -260,10 +257,7 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
         targetType,
         requestedId,
       );
-      const refreshedTitleStreams = await Promise.all(
-        titleStreams.map((link) => ensureCloudflareTranscode(repository!, link)),
-      );
-      const renderedStreams: AddonStream[] = refreshedTitleStreams.flatMap((link) =>
+      const renderedStreams: AddonStream[] = titleStreams.flatMap((link) =>
         buildStream(link, {
           origin,
           token: token as string,

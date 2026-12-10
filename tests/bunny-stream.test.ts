@@ -159,7 +159,7 @@ describe("Bunny Stream client", () => {
 });
 
 describe("Bunny transcode lifecycle", () => {
-  it("prefers Bunny over Cloudflare and emits a Bunny transcode stream when ready", async () => {
+  it("prefers Bunny over Cloudflare when ready but emits no transcode source", async () => {
     setBunnyEnv();
     process.env.CLOUDFLARE_STREAM_API_TOKEN = "cf-token";
     process.env.CLOUDFLARE_ACCOUNT_ID = "cf-account";
@@ -209,14 +209,9 @@ describe("Bunny transcode lifecycle", () => {
     expect(ready.transcodeStatus).toBe("ready");
 
     const streams = buildStream(ready, { origin: "https://addon.example", token: "tok" }).streams;
-    expect(streams).toHaveLength(3);
-    expect(streams[1]).toMatchObject({ name: "DirectStream Movi" });
-    expect(streams[2]).toMatchObject({
-      name: "DirectStream Transcode",
-      url: "https://vz-test.b-cdn.net/bunny-guid-9/playlist.m3u8",
-    });
-    expect(streams[2].description).toContain("Bunny Stream");
-    expect(streams[2].description).toContain("1080p H.264/AAC");
+    expect(streams).toHaveLength(1);
+    expect(streams.map((source) => source.name)).not.toContain("DirectStream Movi");
+    expect(streams.map((source) => source.name)).not.toContain("DirectStream Transcode");
   });
 
   it("skips header-protected links without forwarding saved headers", async () => {

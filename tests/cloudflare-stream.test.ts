@@ -157,7 +157,7 @@ describe("Cloudflare Stream client", () => {
 });
 
 describe("Cloudflare transcode lifecycle", () => {
-  it("enqueues on add and refreshes to a ready transcode stream", async () => {
+  it("enqueues + refreshes ready transcoding but emits no transcode source", async () => {
     setCloudflareEnv();
     const repository = new MemoryRepository();
     const library = await repository.createLibrary("hash-a");
@@ -200,7 +200,7 @@ describe("Cloudflare transcode lifecycle", () => {
     const queued = await ensureCloudflareTranscode(repository, link);
     expect(copyCalls).toBe(1);
     expect(queued.transcodeStatus).toBe("queued");
-    expect(buildStream(queued, { origin: "https://addon.example", token: "tok" }).streams).toHaveLength(2);
+    expect(buildStream(queued, { origin: "https://addon.example", token: "tok" }).streams).toHaveLength(1);
 
     await repository.updateLink(library.id, link.id, {
       transcodeUpdatedAt: new Date(Date.now() - 60_000),
@@ -212,13 +212,9 @@ describe("Cloudflare transcode lifecycle", () => {
     expect(ready.transcodeStatus).toBe("ready");
 
     const streams = buildStream(ready, { origin: "https://addon.example", token: "tok" }).streams;
-    expect(streams).toHaveLength(3);
-    expect(streams[1]).toMatchObject({ name: "DirectStream Movi" });
-    expect(streams[2]).toMatchObject({
-      name: "DirectStream Transcode",
-      url: "https://customer-test.cloudflarestream.com/cf-video-123/manifest/video.m3u8",
-    });
-    expect(streams[2].description).toContain("1080p H.264/AAC");
+    expect(streams).toHaveLength(1);
+    expect(streams.map((source) => source.name)).not.toContain("DirectStream Movi");
+    expect(streams.map((source) => source.name)).not.toContain("DirectStream Transcode");
   });
 
   it("skips links that require saved headers", async () => {

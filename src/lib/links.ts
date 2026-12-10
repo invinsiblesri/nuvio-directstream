@@ -12,7 +12,6 @@ import { hostForLog, logInfo, logWarn } from "@/lib/logger";
 import type { Repository } from "@/lib/repository/interface";
 import { parseReleaseName, shortenReleaseName } from "@/lib/release-name";
 import { findTmdbMovieMetadata } from "@/lib/tmdb";
-import { ensureCloudflareTranscode } from "@/lib/transcode";
 import type {
   AddLinkInput,
   InspectionResult,
@@ -116,7 +115,7 @@ export async function addLink(
     proxy: row.proxyEnabled,
   });
 
-  return ensureCloudflareTranscode(repository, row);
+  return row;
 }
 
 export async function addOrReuseLink(
@@ -126,7 +125,7 @@ export async function addOrReuseLink(
 ): Promise<{ link: LinkRow; reused: boolean }> {
   const { hash } = normalizeUrlForHash(input.url);
   const existing = await repository.findLinkByUrlHash(libraryId, hash);
-  if (existing) return { link: await ensureCloudflareTranscode(repository, existing), reused: true };
+  if (existing) return { link: existing, reused: true };
 
   try {
     const link = await addLink(repository, libraryId, input);
@@ -203,7 +202,7 @@ export async function inspectSavedLink(
   });
 
   if (!updated) throw new ValidationError("The link no longer exists.");
-  return ensureCloudflareTranscode(repository, updated);
+  return updated;
 }
 
 export async function updateSavedLink(

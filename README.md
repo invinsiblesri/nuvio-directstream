@@ -214,11 +214,6 @@ signed-in device.
 | `PROXY_TIMEOUT_MS` | Optional | Proxy upstream timeout, default `280000`. |
 | `TMDB_API_TOKEN` | Optional | TMDB v4 read access token for Title+Year cleanup, poster, logo, and backdrop. |
 | `TMDB_API_KEY` | Optional | TMDB v3 API key alternative to `TMDB_API_TOKEN`. |
-| `CLOUDFLARE_STREAM_API_TOKEN` | Optional | Cloudflare token with **Stream Write/Edit** for background 1080p H.264 transcoding. |
-| `CLOUDFLARE_ACCOUNT_ID` | Optional | Cloudflare account ID paired with the Stream token. |
-| `BUNNY_STREAM_API_KEY` | Optional | Bunny Stream library API key. Preferred transcode provider when set. |
-| `BUNNY_VIDEO_LIBRARY_ID` | Optional | Bunny Stream video library ID paired with the API key. |
-| `BUNNY_CDN_HOSTNAME` | Optional | Bunny CDN hostname override; Bunny `playlistUrl` from the API is used by default. |
 | `DEV_MEMORY_REPOSITORY` | Local only | `1` enables the in-memory repo in development; ignored everywhere else. |
 | `TEST_DATABASE_URL` | Optional | Enables the Postgres repository contract test. |
 
@@ -311,34 +306,13 @@ behavior this implementation relies on.
 Headers with neither proxy nor player-header mode are labeled **Needs proxy** instead of pretending
 they will work.
 
-### DirectStream Movi (external high bitrate player)
+### Original-source playback
 
-Unless a saved link is **Inspect only**, Nuvio also receives a separate **DirectStream Movi** source.
-Choosing it opens a token-scoped web page at `/[token]/movi/[id]` containing
-[Movi-player](https://github.com/mrujjwalg/movi-player) `0.4.1`. The original Nuvio stream is
-preserved. Movi is an external browser player; Nuvio’s `externalUrl` handoff does **not** replace its
-in-app renderer or guarantee high bitrate support on every device.
-
-Movi streams from `/[token]/movi-play/[id]`, not from an exposed origin URL. This endpoint uses the
-existing saved source, encrypted headers, SSRF checks, `Range` / `206`, `Content-Range`, CORS, cache,
-and token checks. It does **not** require Compatibility proxy mode and never sends saved header values
-to the browser. Source playback is original quality; nothing is re-encoded or transcoded.
-
-The embedded player uses `renderer="canvas"`, `controls`, `playsinline`, and `buffersize="32"`. Actual
-playback still requires sufficient network speed plus browser/device support for the source’s video
-codec, container, audio, bit depth, HDR, and resolution. In particular, x265/HEVC, DS4k, RM4k, AV1,
-Dolby Vision, 4K, and very high bitrate sources are not universally supported. Movi’s `buffersize`
-setting limits its sliding-window target, but Movi itself can read ahead or fully cache files when
-allowed; it is not a separate DirectStream no-full-download guarantee. No VPS is required for this
-integration; a VPS/CDN would only be needed separately for source delivery, proxying, or transcoding.
-
-When Bunny Stream (`BUNNY_STREAM_API_KEY` + `BUNNY_VIDEO_LIBRARY_ID`, preferred) or Cloudflare Stream
-env vars are configured, eligible public links are also copied to that provider in the background.
-Once ready, Nuvio shows an additional **DirectStream Transcode** source (1080p H.264/AAC HLS ladder)
-beside the original. The provider ingests the source server-side; playback still streams. Links
-requiring saved headers are skipped so saved header values are never forwarded to a third party.
-For Bunny direct playlist playback in native apps, disable Token Authentication / Block Direct URL
-File Access in the Bunny library Security settings if playlists return 403.
+Every playable saved link emits only its original **DirectStream** or **DirectStream Proxy** source.
+No **DirectStream Movi**, external player, **DirectStream Transcode**, Bunny/Cloudflare output, or
+other rendition is added. External transcoding providers are not called when streams are read, and no
+new transcoding jobs are started. Playback compatibility and high bitrate support remain entirely up
+to Nuvio’s renderer, the device, the source, and network conditions.
 
 ## Security model
 
@@ -387,7 +361,7 @@ The suite covers:
   `RM4k`, `2160p`, `1080p`, `720p`, `4K`, `8K`, `BluRay`, `WEB-DL`, `WEBRip`, `DDP5.1`, `MULTi`,
   and other source tags; generated badges can be rebuilt with `npm run assets:quality`
 
-Current result: **15 test files, 126 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
+Current result: **14 test files, 123 passed, 1 skipped** without a database. With `TEST_DATABASE_URL`
 set, the Postgres contract test runs too. GitHub Actions always supplies that URL, so CI never skips it.
 
 ### Continuous integration
@@ -405,11 +379,10 @@ identical copy for reference.
 - Signed URLs expire. Re-test and replace them when the origin starts returning 404/410.
 - The compatibility proxy is subject to hosting bandwidth and duration limits.
 - HLS/DASH manifests are classified honestly but not rewritten or fully validated.
-- The addon supplies the original stream URL (or the optional range-streaming proxy). With Bunny or
-  Cloudflare Stream configured, a ready transcoded HLS source is added, but x265/HEVC 10-bit,
-  4K/HDR/Dolby Vision, AV1, and unusual audio/containers can still depend on the Nuvio player engine,
-  device hardware/OS decoders, display, and source compatibility. Transcoding incurs provider
-  storage/delivery charges and copies ingest at the provider.
+- The addon supplies only the original stream URL (or the optional range-streaming proxy); no
+  transcode, Movi, or other rendition is added. x265/HEVC 10-bit, DS4k, RM4k, 4K/HDR/Dolby Vision,
+  AV1, high bitrate, and unusual audio/containers can still depend on the Nuvio player engine,
+  device hardware/OS decoders, display, network speed, and source compatibility.
 - Real-device Nuvio playback and real large-file proxying are listed as manual acceptance items in
   [docs/MANUAL-ACCEPTANCE.md](docs/MANUAL-ACCEPTANCE.md).
 

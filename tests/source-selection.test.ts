@@ -114,7 +114,7 @@ describe("source-selection details and DirectStream Playlist", () => {
       "directstream-playlist:1:1.json",
     ]);
     expect(stream.streams.some((source: { name: string }) => source.name === "Movie One 2024")).toBe(true);
-    expect(stream.streams.some((source: { name: string }) => source.name === "DirectStream Movi")).toBe(true);
+    expect(stream.streams.map((source: { name: string }) => source.name)).not.toContain("DirectStream Movi");
   });
 
   it("does not invent languages or episodes when none are reported", async () => {

@@ -401,48 +401,5 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
 
   if (Object.keys(hints).length > 0) stream.behaviorHints = hints;
 
-  const streams: AddonStream[] = [stream];
-  if (playbackModeOf(link) !== "inspect_only") {
-    streams.push({
-      name: "DirectStream Movi",
-      title: shortenReleaseName(link.displayName),
-      description:
-        "Open in Movi · original high bitrate · browser/device codec support varies",
-      externalUrl: `${trimOrigin(options.origin)}/${encodeURIComponent(options.token)}/movi/${encodeURIComponent(link.id)}`,
-    });
-  }
-
-  const transcodeUrl = link.transcodePlaybackUrl?.trim();
-  if (link.transcodeStatus === "ready" && transcodeUrl) {
-    try {
-      const parsed = new URL(transcodeUrl);
-      const isCloudflarePlayback =
-        parsed.protocol === "https:" &&
-        (parsed.hostname === "cloudflarestream.com" ||
-          parsed.hostname.endsWith(".cloudflarestream.com"));
-      const isBunnyPlayback =
-        parsed.protocol === "https:" && parsed.hostname.endsWith(".b-cdn.net");
-      if (isCloudflarePlayback || isBunnyPlayback) {
-        const transcodeHints: NonNullable<AddonStream["behaviorHints"]> = {};
-        if (streamFilename) transcodeHints.filename = streamFilename;
-        streams.push({
-          name: "DirectStream Transcode",
-          title: shortenReleaseName(link.displayName),
-          description: [
-            link.transcodeProvider === "bunny" ? "Bunny Stream" : "Cloudflare Stream",
-            "1080p H.264/AAC",
-            "Transcoded",
-            ...(link.mime ? [link.mime] : []),
-            ...(link.size !== null ? [formatBytes(link.size)] : []),
-          ].join(" · "),
-          url: transcodeUrl,
-          ...(Object.keys(transcodeHints).length ? { behaviorHints: transcodeHints } : {}),
-        });
-      }
-    } catch {
-      // Ignore a malformed stored playback URL; the original stream remains available.
-    }
-  }
-
-  return { streams };
+  return { streams: [stream] };
 }
