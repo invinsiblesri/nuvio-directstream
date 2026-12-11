@@ -75,9 +75,9 @@ export async function buildZipSeriesMeta(link: LinkRow, origin: string) {
     findTmdbMovieMetadata(tmdbSource),
   ]);
   const name = tmdb?.name ? shortenReleaseName(tmdb.name).trim() || fallbackName : fallbackName;
-  const poster = link.posterUrl ?? tmdb?.posterUrl ?? zipPosterUrl(origin, link.id);
-  const background = link.backgroundUrl ?? tmdb?.backgroundUrl ?? zipBackgroundUrl(origin);
-  const logoUrl = link.logoUrl ?? tmdb?.logoUrl ?? generatedTitleLogoUrl(origin, link.id, name);
+  const poster = link.posterUrl || tmdb?.posterUrl || zipPosterUrl(origin, link.id);
+  const background = link.backgroundUrl || tmdb?.backgroundUrl || zipBackgroundUrl(origin);
+  const logoUrl = link.logoUrl || tmdb?.logoUrl || generatedTitleLogoUrl(origin, link.id, name);
   const episodeCount = `${entries.length} episode${entries.length === 1 ? "" : "s"}`;
   const cast = tmdb?.cast ?? [];
   const crew = tmdb?.crew ?? [];
