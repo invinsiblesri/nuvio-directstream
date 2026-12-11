@@ -1,4 +1,5 @@
 import { shortenReleaseName } from "@/lib/release-name";
+import { findTmdbMovieMetadata } from "@/lib/tmdb";
 import type { LinkRow } from "@/lib/types";
 import { posterIndexForId } from "@/lib/url";
 import { scanZipVideoEntries } from "@/lib/zip-video";
@@ -62,10 +63,36 @@ export function parseZipSeriesEpisode(value: string): { linkId: string; season: 
 
 export async function buildZipSeriesMeta(link: LinkRow, origin: string) {
   const id = zipSeriesId(link.id);
-  const poster = link.posterUrl ?? zipPosterUrl(origin, link.id);
-  const background = link.backgroundUrl ?? zipBackgroundUrl(origin);
-  const name = zipSeriesName(link);
-  const entries = await scanZipVideoEntries(link.originalUrl, await zipSavedHeaders(link));
+  const fallbackName = zipSeriesName(link);
+  const tmdbSource = link.filename?.trim() || link.displayName;
+  const [entries, tmdb] = await Promise.all([
+    scanZipVideoEntries(link.originalUrl, await zipSavedHeaders(link)),
+    findTmdbMovieMetadata(tmdbSource),
+  ]);
+  const name = tmdb?.name ? shortenReleaseName(tmdb.name).trim() || fallbackName : fallbackName;
+  const poster = link.posterUrl ?? tmdb?.posterUrl ?? zipPosterUrl(origin, link.id);
+  const background = link.backgroundUrl ?? tmdb?.backgroundUrl ?? zipBackgroundUrl(origin);
+  const logoUrl = link.logoUrl ?? tmdb?.logoUrl ?? null;
+  const episodeCount = `${entries.length} episode${entries.length === 1 ? "" : "s"}`;
+  const cast = tmdb?.cast ?? [];
+  const crew = tmdb?.crew ?? [];
+  const director = tmdb?.director ?? [];
+  const writer = tmdb?.writer ?? [];
+  const appExtras = {
+    ...(cast.length
+      ? {
+          cast: cast.map((person) => ({
+            name: person.name,
+            character: person.character ?? null,
+            photo: person.photo ?? null,
+            tmdbId: person.tmdbId ?? null,
+          })),
+        }
+      : {}),
+    ...(director.length ? { directors: director } : {}),
+    ...(writer.length ? { writers: writer } : {}),
+    ...(crew.length ? { crew } : {}),
+  };
 
   return {
     meta: {
@@ -76,16 +103,21 @@ export async function buildZipSeriesMeta(link: LinkRow, origin: string) {
       posterShape: "poster",
       background,
       description:
-        `${name} · ${entries.length} episode${entries.length === 1 ? "" : "s"} inside a ZIP pack. ` +
+        `${name} · ${episodeCount} inside a ZIP pack. ` +
+        `${tmdb?.description ? `${tmdb.description}\n` : ""}` +
         "Each episode is streamed individually; the full pack isn’t downloaded. Seeking efficiency depends on ZIP compression.",
-      ...(link.logoUrl ? { logo: link.logoUrl } : {}),
-      releaseInfo: `${entries.length} episode${entries.length === 1 ? "" : "s"}`,
+      ...(logoUrl ? { logo: logoUrl } : {}),
+      releaseInfo: tmdb?.releaseInfo ?? episodeCount,
+      ...(director.length ? { director } : {}),
+      ...(writer.length ? { writer } : {}),
+      ...(cast.length ? { cast: cast.map((person) => person.name) } : {}),
+      ...(Object.keys(appExtras).length ? { app_extras: appExtras } : {}),
       videos: entries.map((entry) => ({
         id: zipEpisodeId(link.id, entry.season, entry.episode),
         title: entry.title || `Episode ${entry.episode}`,
         season: entry.season,
         episode: entry.episode,
-        thumbnail: link.posterUrl ?? zipPosterUrl(origin, link.id),
+        thumbnail: poster,
         overview: `${entry.baseName} · ${formatBytes(entry.uncompressedSize)}`,
         available: true,
       })),
@@ -118,6 +150,7 @@ export async function buildZipSeriesCatalog(links: LinkRow[], origin: string) {
         poster: series.poster,
         posterShape: series.posterShape,
         background: series.background,
+        ...(series.logo ? { logo: series.logo } : {}),
         releaseInfo: series.releaseInfo,
         description: series.description,
       });

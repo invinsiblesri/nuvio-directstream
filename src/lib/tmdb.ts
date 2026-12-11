@@ -46,6 +46,16 @@ interface TmdbSearchMovie {
   overview?: string | null;
 }
 
+interface TmdbSearchSeries {
+  id?: number;
+  name?: string;
+  original_name?: string;
+  first_air_date?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  overview?: string | null;
+}
+
 interface TmdbImages {
   logos?: Array<{
     file_path?: string | null;
@@ -70,6 +80,48 @@ interface TmdbCredits {
 
 const WRITER_JOBS = new Set(["Writer", "Screenplay", "Story", "Teleplay"]);
 const cache = new Map<string, { expiresAt: number; value: TmdbMovieMetadata | null }>();
+
+const TITLE_STOP_WORDS = new Set([
+  "480p", "720p", "1080p", "2160p", "4320p", "4k", "8k", "uhd", "fhd", "hd", "sd",
+  "480i", "576p", "720i", "1080i", "web", "web-dl", "webdl", "web-dl", "webrip", "web-rip",
+  "hdtv", "hdrip", "hdrip", "bluray", "blu-ray", "brrip", "bdrip", "remux", "x264", "x265",
+  "h264", "h265", "h.264", "h.265", "hevc", "av1", "aac", "ac3", "eac3", "dts", "truehd",
+  "dual", "dual-audio", "multi", "multilingual", "multilang", "multi-audio", "audio", "sub", "subs",
+  "episode", "season", "extended", "remastered", "remaster", "proper", "repack", "10bit", "10-bit",
+]);
+
+export function tmdbReleaseTitle(rawInput: string): string {
+  const base = rawInput
+    .trim()
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .replace(/^\[[^\]]+\]\s*/, "")
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[._]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!base) return "";
+
+  const output: string[] = [];
+  for (const rawToken of base.split(" ")) {
+    const token = rawToken.trim();
+    if (!token) continue;
+    const lower = token.toLowerCase().replace(/^[[\](),.]+|[[\](),.]+$/g, "");
+    if (
+      output.length > 0 &&
+      (TITLE_STOP_WORDS.has(lower) ||
+        /^s\d{1,3}(?:e\d{1,3})?$/i.test(lower) ||
+        /^\d{1,3}x\d{1,3}$/i.test(lower) ||
+        /^\d{3,4}p$/i.test(lower) ||
+        /^\d+bit$/i.test(lower))
+    ) {
+      break;
+    }
+    output.push(token);
+  }
+
+  return output.join(" ").replace(/[\s,_-]+$/g, "").trim();
+}
 
 function imageUrl(size: string, path: string | null | undefined): string | null {
   return path ? `${TMDB_IMAGE_BASE}/${size}${path}` : null;
@@ -139,13 +191,126 @@ function unique(values: Array<string | null>): string[] {
   return [...new Set(values.filter((value): value is string => Boolean(value)))];
 }
 
+async function searchTvSeries(title: string, year: number | null): Promise<TmdbSearchSeries[]> {
+  const common = { query: title.slice(0, 200), include_adult: "false", language: "en-US" };
+  const first = await tmdbJson<{ results?: TmdbSearchSeries[] }>("/search/tv", {
+    ...common,
+    first_air_date_year: year ?? undefined,
+  });
+  const results = first?.results ?? [];
+  if (results.length || !year) return results;
+
+  const retry = await tmdbJson<{ results?: TmdbSearchSeries[] }>("/search/tv", common);
+  return retry?.results ?? [];
+}
+
+function scoreSeries(series: TmdbSearchSeries, title: string, year: number | null): number {
+  const wanted = title.toLowerCase().trim();
+  const candidate = (series.name ?? series.original_name ?? "").toLowerCase().trim();
+  const releaseYear = series.first_air_date ? Number(series.first_air_date.slice(0, 4)) : null;
+  let score = 0;
+  if (candidate === wanted) score += 4;
+  if (candidate.includes(wanted) || wanted.includes(candidate)) score += 1;
+  if (year && releaseYear === year) score += 3;
+  if (series.poster_path) score += 1;
+  return score;
+}
+
+async function findUncachedTvMetadata(rawName: string): Promise<TmdbMovieMetadata | null> {
+  const parsed = parseReleaseName(rawName);
+  const cleanedName = tmdbReleaseTitle(rawName);
+  const title = (cleanedName ? parseReleaseName(cleanedName).title : parsed.title).trim();
+  if (!title) return null;
+
+  const results = await searchTvSeries(title, parsed.year);
+  if (!results.length) return null;
+
+  const series = [...results].sort(
+    (a, b) => scoreSeries(b, title, parsed.year) - scoreSeries(a, title, parsed.year),
+  )[0];
+  if (!series?.id) return null;
+
+  const parsedReleaseYear = series.first_air_date ? Number(series.first_air_date.slice(0, 4)) : null;
+  const year = Number.isFinite(parsedReleaseYear) ? parsedReleaseYear : parsed.year;
+  const seriesTitle = series.name || series.original_name || title;
+  const seriesId = series.id;
+
+  const [images, credits] = await Promise.all([
+    tmdbJson<TmdbImages>(`/tv/${seriesId}/images`, { include_image_language: "en,null" }),
+    tmdbJson<TmdbCredits>(`/tv/${seriesId}/credits`, { language: "en-US" }),
+  ]);
+
+  let logoUrl: string | null = null;
+  if (images?.logos?.length) {
+    const logos = images.logos.filter((logo) => Boolean(logo.file_path));
+    const preferred =
+      logos.find((logo) => logo.iso_639_1 === "en" && logo.file_path?.endsWith(".png")) ??
+      logos.find((logo) => logo.iso_639_1 === "en") ??
+      logos.find((logo) => logo.iso_639_1 === null) ??
+      logos[0];
+    logoUrl = imageUrl("w300", preferred?.file_path);
+  }
+
+  const rawCast = [...(credits?.cast ?? [])]
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+    .slice(0, 40);
+  const rawCrew = [...(credits?.crew ?? [])].slice(0, 120);
+
+  const cast: TmdbPerson[] = rawCast.flatMap((person) => {
+    const name = personName(person);
+    return name
+      ? [{
+          name,
+          character: person.character?.trim() || null,
+          photo: imageUrl("w185", person.profile_path),
+          tmdbId: person.id ?? null,
+        }]
+      : [];
+  });
+
+  const crew: TmdbCrewMember[] = rawCrew.flatMap((person) => {
+    const name = personName(person);
+    if (!name || !person.job?.trim()) return [];
+    return [{
+      name,
+      job: person.job.trim(),
+      department: person.department?.trim() || null,
+      photo: imageUrl("w185", person.profile_path),
+      tmdbId: person.id ?? null,
+    }];
+  });
+
+  const director = unique(
+    rawCrew.filter((person) => person.job === "Director").map((person) => personName(person)),
+  );
+  const writer = unique(
+    rawCrew.filter((person) => WRITER_JOBS.has(person.job ?? "")).map((person) => personName(person)),
+  );
+
+  return {
+    name: [seriesTitle, year].filter(Boolean).join(" "),
+    year,
+    posterUrl: imageUrl("w500", series.poster_path),
+    logoUrl,
+    backgroundUrl: imageUrl("w1280", series.backdrop_path),
+    tmdbId: seriesId,
+    description: series.overview ?? null,
+    releaseInfo: year ? String(year) : null,
+    cast,
+    crew,
+    director,
+    writer,
+  };
+}
+
 async function findUncachedMovieMetadata(rawName: string): Promise<TmdbMovieMetadata | null> {
   const parsed = parseReleaseName(rawName);
-  const title = parsed.title.trim();
+  const cleanedName = tmdbReleaseTitle(rawName);
+  const title = (cleanedName ? parseReleaseName(cleanedName).title : parsed.title).trim();
   if (!title) return null;
 
   const results = await searchMovie(title, parsed.year);
-  if (!results.length) return null;
+  if (!results.length) return findUncachedTvMetadata(rawName);
 
   const movie = [...results].sort(
     (a, b) => scoreMovie(b, title, parsed.year) - scoreMovie(a, title, parsed.year),

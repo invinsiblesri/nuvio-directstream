@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -95,6 +95,13 @@ When TMDB metadata is available, the meta object also emits `poster`, `logo`, `b
 `releaseInfo`, plus Nuvio-compatible `cast`, `director`, `writer`, and `app_extras` (cast photos/
 characters and crew jobs). This metadata applies to DirectStream-provided titles; a stream-only
 attachment does not replace metadata/artwork supplied by another addon.
+
+TMDB lookup searches both **movie** and **TV series**. Release-group tags, season/episode markers,
+resolution/source/audio/dub tags, and other release noise are removed from query titles; explicitly
+reported release tags aren’t turned into verified inner-episode facts. DirectStream ZIP series also
+try TMDB for saved `.zip` packs, preferring already-saved artwork and falling back to TMDB poster,
+backdrop, logo, description, release year, cast, crew, director, and writer fields when available;
+otherwise generated artwork and `Not reported`/unverified output remain honest.
 
 ## Stream
 
@@ -214,7 +221,11 @@ separate audio/video merging, disc images, nested archives, or other preparation
   original signed query credentials aren’t forwarded. Saved request headers remain encrypted at rest,
   are decrypted only in server memory for source scanning + episode reads, are applied on every
   upstream hop under SSRF protection, and aren’t exposed to Nuvio or logs. `Cache-Control` is
-  `private, no-store`; CORS safety headers are retained.
+  `private, no-store`; CORS safety headers are retained. DirectStream creates no cache. Nuvio’s
+  independent optional app-level `VodCache`, when enabled, may cache bytes already read progressively;
+  an addon cannot disable it. It does not make this scanner read or extract the full pack. Playback
+  is progressive; whether a full episode is eventually read depends on what Nuvio requests and whether
+  its own cache fills, not on a DirectStream whole-pack download.
 - **`.rar`, `.7z`, `.nzb`, `.torrent`, `.iso`, BDMV, `.zip` inside `.zip`, `.zip` entries needing
   transcode/remux, video + audio merging, `fileIdx`, `fileMustInclude`, other episode scans, and
   episode extraction to temporary files aren’t added.** `.zip` does not imply `.rar`/`.7z`, DRM,
