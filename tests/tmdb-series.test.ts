@@ -11,6 +11,23 @@ afterEach(() => {
 });
 
 describe("TMDB release-title cleanup + TV series fallback", () => {
+  it("tries TV when movie search returns only irrelevant or partial movie matches", async () => {
+    process.env.TMDB_API_KEY = "test-key";
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      let body: unknown = {};
+      if (url.pathname === "/3/search/movie") body = { results: [{ id: 99, title: "Oggy" }] };
+      if (url.pathname === "/3/search/tv") body = { results: [{ id: 456, name: "Oggy and the Cockroaches" }] };
+      if (url.pathname === "/3/tv/456/images") body = { logos: [] };
+      if (url.pathname === "/3/tv/456/credits") body = { cast: [], crew: [] };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const metadata = await findTmdbMovieMetadata("Oggy and the Cockroaches S01 unique-partial.zip");
+    expect(metadata?.name).toBe("Oggy and the Cockroaches");
+  });
+
   it("removes release-group, season, resolution, source, audio, and dub tags from titles", () => {
     expect(tmdbReleaseTitle(SAMPLE)).toBe("Oggy and the Cockroaches");
     expect(tmdbReleaseTitle("Raja.Rani.2013.1080p.BluRay.x264-[YIFY].mkv")).toBe("Raja Rani 2013");

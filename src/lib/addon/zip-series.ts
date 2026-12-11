@@ -39,6 +39,11 @@ function zipBackgroundUrl(origin: string): string {
   return `${trimOrigin(origin)}/brand/background.jpg`;
 }
 
+function generatedTitleLogoUrl(origin: string, linkId: string, name: string): string {
+  const query = new URLSearchParams({ name: name.slice(0, 120) });
+  return `${trimOrigin(origin)}/title-logo/${encodeURIComponent(linkId)}?${query.toString()}`;
+}
+
 export function zipSeriesName(link: Pick<LinkRow, "displayName">): string {
   const raw = link.displayName.replace(/\.zip$/i, "").trim();
   const cleaned = shortenReleaseName(raw).replace(/^\[[^\]]+\]\s*/, "").trim();
@@ -72,7 +77,7 @@ export async function buildZipSeriesMeta(link: LinkRow, origin: string) {
   const name = tmdb?.name ? shortenReleaseName(tmdb.name).trim() || fallbackName : fallbackName;
   const poster = link.posterUrl ?? tmdb?.posterUrl ?? zipPosterUrl(origin, link.id);
   const background = link.backgroundUrl ?? tmdb?.backgroundUrl ?? zipBackgroundUrl(origin);
-  const logoUrl = link.logoUrl ?? tmdb?.logoUrl ?? null;
+  const logoUrl = link.logoUrl ?? tmdb?.logoUrl ?? generatedTitleLogoUrl(origin, link.id, name);
   const episodeCount = `${entries.length} episode${entries.length === 1 ? "" : "s"}`;
   const cast = tmdb?.cast ?? [];
   const crew = tmdb?.crew ?? [];

@@ -164,7 +164,7 @@ function scoreMovie(movie: TmdbSearchMovie, title: string, year: number | null):
   const releaseYear = movie.release_date ? Number(movie.release_date.slice(0, 4)) : null;
   let score = 0;
   if (candidate === wanted) score += 4;
-  if (candidate.includes(wanted) || wanted.includes(candidate)) score += 1;
+  if (candidate && (candidate.includes(wanted) || wanted.includes(candidate))) score += 1;
   if (year && releaseYear === year) score += 3;
   if (movie.poster_path) score += 1;
   return score;
@@ -210,7 +210,7 @@ function scoreSeries(series: TmdbSearchSeries, title: string, year: number | nul
   const releaseYear = series.first_air_date ? Number(series.first_air_date.slice(0, 4)) : null;
   let score = 0;
   if (candidate === wanted) score += 4;
-  if (candidate.includes(wanted) || wanted.includes(candidate)) score += 1;
+  if (candidate && (candidate.includes(wanted) || wanted.includes(candidate))) score += 1;
   if (year && releaseYear === year) score += 3;
   if (series.poster_path) score += 1;
   return score;
@@ -312,10 +312,12 @@ async function findUncachedMovieMetadata(rawName: string): Promise<TmdbMovieMeta
   const results = await searchMovie(title, parsed.year);
   if (!results.length) return findUncachedTvMetadata(rawName);
 
-  const movie = [...results].sort(
+  const rankedMovies = [...results].sort(
     (a, b) => scoreMovie(b, title, parsed.year) - scoreMovie(a, title, parsed.year),
-  )[0];
-  if (!movie?.id) return null;
+  );
+  const movie = rankedMovies[0];
+  const movieScore = movie ? scoreMovie(movie, title, parsed.year) : 0;
+  if (!movie?.id || movieScore < 4) return findUncachedTvMetadata(rawName);
 
   const releaseYear = movie.release_date ? Number(movie.release_date.slice(0, 4)) : null;
   const year = Number.isFinite(releaseYear) ? releaseYear : parsed.year;

@@ -80,6 +80,9 @@ export async function healthHandler(
   }
 
   const encryptionConfigured = hasValidEncryptionKey();
+  const tmdbConfigured = Boolean(
+    process.env.TMDB_API_KEY?.trim() || process.env.TMDB_API_TOKEN?.trim(),
+  );
   const diagnostics: string[] = [];
 
   if (!databaseConfigured) {
@@ -112,6 +115,9 @@ export async function healthHandler(
       },
       headersEncryption: {
         configured: encryptionConfigured,
+      },
+      tmdb: {
+        configured: tmdbConfigured,
       },
       appUrl: process.env.APP_URL ?? null,
       proxyTimeoutMs: Number(process.env.PROXY_TIMEOUT_MS) || 280_000,
