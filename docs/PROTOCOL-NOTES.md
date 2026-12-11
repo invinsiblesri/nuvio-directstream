@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -189,7 +189,12 @@ separate audio/video merging, disc images, nested archives, or other preparation
 - Inner video extensions include `.mkv`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`,
   `.ts`, `.m2ts`, `.m2t`, `.mpg`, `.mpeg`; actual codec/container support remains up to Nuvio.
 - Entries can use ZIP **stored** (`method=0`) or **DEFLATE** (`method=8`) compression. Encrypted
-  entries, other compression methods, ZIP64, and truncated/corrupt directories aren’t supported.
+  entries, other compression methods, multi-disk archives, truncated/corrupt directories, and values
+  beyond JavaScript’s safe-integer range aren’t supported.
+- Standard ZIP and **single-disk ZIP64** are supported, including ZIP64 EOCD + locator, 64-bit entry
+  sizes/offsets, per-entry `0x0001` extra fields, packs larger than 4 GiB, and per-episode sizes/
+  offsets larger than 4 GiB. Stored ZIP64 entries provide direct range streaming. The actual pack’s
+  ZIP64 directory and an inner stored `.mkv` range were checked read-only.
 - Episode matching recognizes `SxxEyy`, `1x01`, `Episode`, `Season … Episode`, common separators,
   and season/episode numbering. Entries without explicit numbering are listed in natural filename
   order only when no explicitly numbered episodes are present. Entries aren’t content-scanned to

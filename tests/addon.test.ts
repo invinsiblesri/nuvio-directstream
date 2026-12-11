@@ -72,7 +72,7 @@ describe("Nuvio addon endpoints", () => {
     const manifest = await response.json();
     expect(manifest).toMatchObject({
       id: "io.github.invinsiblesri.nuvio-directstream",
-      version: "0.1.16",
+      version: "0.1.17",
       name: "Nuvio DirectStream",
       types: ["movie", "series"],
       // No idPrefixes: inject Add Direct Link into existing Nuvio titles too.

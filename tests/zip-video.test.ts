@@ -7,6 +7,7 @@ import { allowOrigins } from "./helpers/server";
 
 function u16(value: number): Buffer { const b = Buffer.alloc(2); b.writeUInt16LE(value, 0); return b; }
 function u32(value: number): Buffer { const b = Buffer.alloc(4); b.writeUInt32LE(value >>> 0, 0); return b; }
+function u64(value: number): Buffer { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(value), 0); return b; }
 
 function makeZip(entries: Array<{ name: string; data: Buffer; method?: number }>): Buffer {
   const localParts: Buffer[] = [];
@@ -34,6 +35,33 @@ function makeZip(entries: Array<{ name: string; data: Buffer; method?: number }>
     u32(central.length), u32(localData.length), u16(0),
   ]);
   return Buffer.concat([localData, central, eocd]);
+}
+
+function makeZip64Stored(name: string, data: Buffer): Buffer {
+  const nameBytes = Buffer.from(name, "utf8");
+  const local = Buffer.concat([
+    u32(0x04034b50), u16(45), u16(0), u16(0), u16(0), u16(0), u32(0),
+    u32(data.length), u32(data.length), u16(nameBytes.length), u16(0), nameBytes, data,
+  ]);
+  const zip64Extra = Buffer.concat([u16(0x0001), u16(24), u64(data.length), u64(data.length), u64(0)]);
+  const central = Buffer.concat([
+    u32(0x02014b50), u16(45), u16(45), u16(0), u16(0), u16(0), u16(0), u32(0),
+    u32(0xffffffff), u32(0xffffffff), u16(nameBytes.length), u16(zip64Extra.length), u16(0),
+    u16(0), u16(0), u32(0), u32(0xffffffff), nameBytes, zip64Extra,
+  ]);
+  const centralOffset = local.length;
+  const centralSize = central.length;
+  const zip64EocdOffset = centralOffset + centralSize;
+  const zip64Eocd = Buffer.concat([
+    u32(0x06064b50), u64(44), u16(45), u16(45), u32(0), u32(0), u64(1), u64(1),
+    u64(centralSize), u64(centralOffset),
+  ]);
+  const locator = Buffer.concat([u32(0x07064b50), u32(0), u64(zip64EocdOffset), u32(1)]);
+  const classicEocd = Buffer.concat([
+    u32(0x06054b50), u16(0), u16(0), u16(0xffff), u16(0xffff),
+    u32(0xffffffff), u32(0xffffffff), u16(0),
+  ]);
+  return Buffer.concat([local, central, zip64Eocd, locator, classicEocd]);
 }
 
 async function readAll(stream: NodeJS.ReadableStream): Promise<Buffer> {
@@ -95,6 +123,19 @@ describe("ZIP video scanner + individual episode streaming", () => {
     const output = await readAll(zipOutputStream(`${baseUrl}/test-${method}.zip`, {}, entries[0]!, { start: 0, end: 31, length: 32, partial: true }));
     expect(output.equals(first.subarray(0, 32))).toBe(true);
     expect(output.length).toBe(32);
+  });
+
+  it("supports single-disk ZIP64 EOCD + per-entry 64-bit sizes/offsets", async () => {
+    const data = Buffer.from("payload".repeat(100));
+    const entries = await scan("zip64.mkv.zip", makeZip64Stored("Show.S01E01.mkv", data));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      season: 1,
+      episode: 1,
+      method: 0,
+      compressedSize: data.length,
+      uncompressedSize: data.length,
+    });
   });
 
   it("supports suffix/inner ranges without reading another episode", async () => {
