@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nuvioMovieUrl, nuvioReturnUrl, nuvioSeriesUrl } from "@/lib/nuvio-links";
+import { nuvioLinkFor, nuvioMovieUrl, nuvioReturnUrl, nuvioSeriesUrl } from "@/lib/nuvio-links";
 
 describe("Nuvio title links", () => {
   it("builds an encoded documented Nuvio movie link for DirectStream ids", () => {
@@ -14,6 +14,16 @@ describe("Nuvio series links", () => {
     expect(nuvioSeriesUrl("directstream-zip:9f8c8a18-1234-4abc-8def-1234567890ab")).toBe(
       "nuvio://series/directstream-zip%3A9f8c8a18-1234-4abc-8def-1234567890ab",
     );
+  });
+});
+
+describe("Saved-link Nuvio targets", () => {
+  it("routes ZIP saved links to DirectStream ZIP and all other saved links to movies", () => {
+    const id = "9f8c8a18-1234-4abc-8def-1234567890ab";
+    expect(nuvioLinkFor({ id, mime: "application/zip" })).toBe(nuvioSeriesUrl(`directstream-zip:${id}`));
+    expect(nuvioLinkFor({ id, filename: "Trinity.S01.zip" })).toBe(nuvioSeriesUrl(`directstream-zip:${id}`));
+    expect(nuvioLinkFor({ id, originalUrl: "https://cdn.example/pack.zip?x=1" })).toBe(nuvioSeriesUrl(`directstream-zip:${id}`));
+    expect(nuvioLinkFor({ id, mime: "video/x-matroska" })).toBe(nuvioMovieUrl(id));
   });
 });
 

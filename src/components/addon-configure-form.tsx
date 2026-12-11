@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ArrowRight, CheckCircle2, Link2, Play, ShieldCheck } from "lucide-react";
-import { nuvioMovieUrl, nuvioReturnUrl, nuvioSeriesUrl } from "@/lib/nuvio-links";
+import { useRef, useState, type FormEvent } from "react";
+import { ArrowRight, CheckCircle2, Link2, Play, ShieldCheck, Sparkles, X } from "lucide-react";
+import { nuvioLinkFor, nuvioReturnUrl, savedLinkIsZip } from "@/lib/nuvio-links";
 
 export type AddonTargetType = "movie" | "series";
 
@@ -34,16 +34,26 @@ interface AddedLink {
   releaseYear?: number | null;
 }
 
-function addedLinkIsZip(link: AddedLink): boolean {
-  if (link.mime?.toLowerCase().includes("zip")) return true;
-  if (link.filename?.toLowerCase().endsWith(".zip")) return true;
-  if ((link.displayName ?? link.name ?? "").toLowerCase().endsWith(".zip")) return true;
-  if (!link.originalUrl) return false;
+function attemptCloseTab(): void {
   try {
-    return new URL(link.originalUrl).pathname.toLowerCase().endsWith(".zip");
+    window.close();
   } catch {
-    return /\.zip(?:$|[?#])/i.test(link.originalUrl);
+    // Browsers may block closing tabs not opened by JavaScript.
   }
+}
+
+function launchNuvio(returnUrl: string): void {
+  // Reuse this tab; never create another browser tab. Browser security may
+  // still prevent window.close(), so callers provide reopen + manual close.
+  window.location.assign(returnUrl);
+  attemptCloseTab();
+  window.setTimeout(attemptCloseTab, 300);
+  window.setTimeout(attemptCloseTab, 1_200);
+}
+
+function generatedTitleLogoUrl(linkId: string, name: string): string {
+  const query = new URLSearchParams({ name: name.slice(0, 120) });
+  return `/title-logo/${encodeURIComponent(linkId)}?${query.toString()}`;
 }
 
 function messageFrom(body: ApiErrorBody | null, fallback: string): string {
@@ -79,17 +89,23 @@ export function AddonConfigureForm({
   const [addedName, setAddedName] = useState<string | null>(null);
   const [addedPosterUrl, setAddedPosterUrl] = useState<string | null>(null);
   const [addedLogoUrl, setAddedLogoUrl] = useState<string | null>(null);
+  const [addedLinkId, setAddedLinkId] = useState<string | null>(null);
+  const [addedIsZip, setAddedIsZip] = useState(false);
+  const launchLock = useRef(false);
 
   const title = target?.title || target?.id || null;
   const kind = target?.type === "series" ? "series / episode" : "movie";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (launchLock.current || submitting || nuvioUrl) return;
+
     setError(null);
-    setNuvioUrl(null);
     setAddedName(null);
     setAddedPosterUrl(null);
     setAddedLogoUrl(null);
+    setAddedLinkId(null);
+    setAddedIsZip(false);
 
     const trimmed = url.trim();
     if (!trimmed) {
@@ -103,7 +119,9 @@ export function AddonConfigureForm({
       return;
     }
 
+    launchLock.current = true;
     setSubmitting(true);
+    let launched = false;
 
     try {
       let returnUrl: string;
@@ -148,29 +166,40 @@ export function AddonConfigureForm({
         }
 
         const addedLink = body.link;
-        returnUrl = addedLinkIsZip(addedLink)
-          ? nuvioSeriesUrl(`directstream-zip:${addedLink.id}`)
-          : nuvioMovieUrl(addedLink.id);
+        returnUrl = nuvioLinkFor(addedLink);
         setAddedName(addedLink.displayName ?? addedLink.name ?? null);
         setAddedPosterUrl(addedLink.posterUrl ?? null);
         setAddedLogoUrl(addedLink.logoUrl ?? null);
+        setAddedLinkId(addedLink.id);
+        setAddedIsZip(savedLinkIsZip(addedLink));
       }
 
       setNuvioUrl(returnUrl);
-      window.location.href = returnUrl;
+      launchNuvio(returnUrl);
+      launched = true;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Try again.");
+      setNuvioUrl(null);
     } finally {
-      setSubmitting(false);
+      if (!launched) {
+        launchLock.current = false;
+        setSubmitting(false);
+      }
     }
   }
+
+  const addedLogoSrc =
+    addedLogoUrl ||
+    (addedIsZip && addedLinkId
+      ? generatedTitleLogoUrl(addedLinkId, addedName ?? "DirectStream")
+      : null);
 
   return (
     <main className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6">
       <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-45" aria-hidden="true" />
       <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-72 -translate-x-1/2 rounded-full bg-electric-500/15 blur-[110px]" aria-hidden="true" />
 
-      <section className="relative mx-auto w-full max-w-3xl">
+      <section className="relative mx-auto w-full max-w-4xl">
         <div className="mb-8 flex min-w-0 items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-electric-400/30 bg-electric-500/10 text-electric-300">
             <Play className="h-5 w-5" aria-hidden="true" />
@@ -201,6 +230,23 @@ export function AddonConfigureForm({
             </p>
           </div>
 
+          <div className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Add and play steps">
+            {[
+              ["1", "Paste URL", "Authorized media or episode pack"],
+              ["2", "Play", "Validate + open in Nuvio"],
+              ["3", "Watch", "Poster, logo, episodes + streaming"],
+            ].map(([number, label, detail]) => (
+              <div key={number} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-electric-200">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-electric-500/15">{number}</span>
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  {label}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-4 text-mist-500">{detail}</p>
+              </div>
+            ))}
+          </div>
+
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <label htmlFor="nuvio-direct-url" className="block text-sm font-medium text-mist-100">
               Enter URL
@@ -222,11 +268,11 @@ export function AddonConfigureForm({
               </div>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || nuvioUrl !== null}
                 className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-electric-400/40 bg-electric-500 px-5 text-sm font-semibold text-ink-950 shadow-blue-glow transition hover:bg-electric-400 active:bg-electric-500 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
-                {submitting ? "Preparing…" : "Play"}
+                {nuvioUrl ? "Opened in Nuvio" : submitting ? "Opening Nuvio…" : "Play"}
               </button>
             </div>
             <p className="text-xs leading-5 text-mist-500">
@@ -249,7 +295,7 @@ export function AddonConfigureForm({
                   <p className="text-sm font-semibold text-mist-100">
                     Stream ready{addedName ? `: ${addedName}` : ""}. Returning to Nuvio…
                   </p>
-                  {addedPosterUrl || addedLogoUrl ? (
+                  {addedPosterUrl || addedLogoSrc ? (
                     <div className="mt-3 grid gap-3 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-[96px_1fr] sm:items-center">
                       {addedPosterUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -260,10 +306,10 @@ export function AddonConfigureForm({
                           referrerPolicy="no-referrer"
                         />
                       ) : null}
-                      {addedLogoUrl ? (
+                      {addedLogoSrc ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={addedLogoUrl}
+                          src={addedLogoSrc}
                           alt={`${addedName ?? "Selected title"} logo`}
                           className="max-h-24 w-full max-w-[240px] object-contain"
                           referrerPolicy="no-referrer"
@@ -276,13 +322,32 @@ export function AddonConfigureForm({
                     did not start automatically. Codec and source compatibility are still checked by
                     Nuvio.
                   </p>
-                  <a
-                    href={nuvioUrl}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-electric-400/35 bg-electric-500/10 px-3 py-2 text-xs font-semibold text-electric-100 transition hover:bg-electric-500/20"
-                  >
-                    Open in Nuvio
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={nuvioUrl}
+                      target="_self"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        launchNuvio(nuvioUrl);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-electric-400/35 bg-electric-500/10 px-3 py-2 text-xs font-semibold text-electric-100 transition hover:bg-electric-500/20"
+                    >
+                      Open in Nuvio
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={attemptCloseTab}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-3 py-2 text-xs font-semibold text-mist-200 transition hover:bg-white/[0.06]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      Close tab
+                    </button>
+                  </div>
+                  <p className="mt-2 text-[11px] leading-4 text-mist-500">
+                    No duplicate tabs are opened. If your browser blocks `window.close`, close this
+                    tab manually; an external `nuvio://` app may also ask permission.
+                  </p>
                 </div>
               </div>
             </div>

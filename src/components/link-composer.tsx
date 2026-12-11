@@ -17,7 +17,7 @@ import type { PlaybackMode } from "@/lib/types";
 import { Banner, Button, Field, Input, SectionHeading } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { HeadersEditor, newHeaderRow, rowsToHeaders, type HeaderRow } from "@/components/headers-editor";
-import { nuvioMovieUrl } from "@/lib/nuvio-links";
+import { nuvioLinkFor } from "@/lib/nuvio-links";
 import {
   InspectionSummary,
   ModeNote,
@@ -118,10 +118,11 @@ export function LinkComposer() {
   }
 
   async function save() {
-    if (!guardUrl()) return;
+    if (saving || !guardUrl()) return;
     setSaving(true);
     setError(null);
     const flags = flagsForMode(mode);
+    let leaving = false;
     try {
       const result = await api.createLink({
         url: url.trim(),
@@ -133,7 +134,13 @@ export function LinkComposer() {
       });
       if (result.reused) {
         toast.info("Already in your library", "Opening the existing DirectStream source in Nuvio…");
-        window.location.href = nuvioMovieUrl(result.link.id);
+        window.location.assign(nuvioLinkFor(result.link));
+        try {
+          window.close();
+        } catch {
+          // Browsers may block closing tabs not opened by JavaScript.
+        }
+        leaving = true;
       } else {
         toast.success("Link saved", "It is now part of your Nuvio catalog.");
         router.push(`/dashboard/links/${result.link.id}`);
@@ -145,7 +152,7 @@ export function LinkComposer() {
       toast.error("The link was not saved", apiError.message);
       if (apiError.status === 401) router.push("/configure?reason=session");
     } finally {
-      setSaving(false);
+      if (!leaving) setSaving(false);
     }
   }
 
