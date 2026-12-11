@@ -5,6 +5,10 @@ export interface LinkDto {
   id: string;
   displayName: string;
   originalUrl: string;
+  posterUrl: string | null;
+  logoUrl: string | null;
+  backgroundUrl: string | null;
+  releaseInfo: string | null;
   host: string;
   status: LinkRow["status"];
   statusDetail: string | null;
@@ -39,6 +43,10 @@ export function linkToDto(link: LinkRow): LinkDto {
     id: link.id,
     displayName: link.displayName,
     originalUrl: link.originalUrl,
+    posterUrl: link.posterUrl ?? null,
+    logoUrl: link.logoUrl ?? null,
+    backgroundUrl: link.backgroundUrl ?? null,
+    releaseInfo: link.releaseYear ? String(link.releaseYear) : null,
     host: link.host,
     status: link.status,
     statusDetail: link.statusDetail,

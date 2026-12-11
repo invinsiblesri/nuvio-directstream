@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Link2, Play, ShieldCheck } from "lucide-react";
-import { nuvioMovieUrl, nuvioReturnUrl } from "@/lib/nuvio-links";
+import { nuvioMovieUrl, nuvioReturnUrl, nuvioSeriesUrl } from "@/lib/nuvio-links";
 
 export type AddonTargetType = "movie" | "series";
 
@@ -24,6 +24,26 @@ interface AddedLink {
   id: string;
   displayName?: string;
   name?: string;
+  originalUrl?: string;
+  filename?: string | null;
+  mime?: string | null;
+  posterUrl?: string | null;
+  logoUrl?: string | null;
+  backgroundUrl?: string | null;
+  releaseInfo?: string | null;
+  releaseYear?: number | null;
+}
+
+function addedLinkIsZip(link: AddedLink): boolean {
+  if (link.mime?.toLowerCase().includes("zip")) return true;
+  if (link.filename?.toLowerCase().endsWith(".zip")) return true;
+  if ((link.displayName ?? link.name ?? "").toLowerCase().endsWith(".zip")) return true;
+  if (!link.originalUrl) return false;
+  try {
+    return new URL(link.originalUrl).pathname.toLowerCase().endsWith(".zip");
+  } catch {
+    return /\.zip(?:$|[?#])/i.test(link.originalUrl);
+  }
 }
 
 function messageFrom(body: ApiErrorBody | null, fallback: string): string {
@@ -57,6 +77,8 @@ export function AddonConfigureForm({
   const [error, setError] = useState<string | null>(null);
   const [nuvioUrl, setNuvioUrl] = useState<string | null>(null);
   const [addedName, setAddedName] = useState<string | null>(null);
+  const [addedPosterUrl, setAddedPosterUrl] = useState<string | null>(null);
+  const [addedLogoUrl, setAddedLogoUrl] = useState<string | null>(null);
 
   const title = target?.title || target?.id || null;
   const kind = target?.type === "series" ? "series / episode" : "movie";
@@ -66,6 +88,8 @@ export function AddonConfigureForm({
     setError(null);
     setNuvioUrl(null);
     setAddedName(null);
+    setAddedPosterUrl(null);
+    setAddedLogoUrl(null);
 
     const trimmed = url.trim();
     if (!trimmed) {
@@ -123,8 +147,13 @@ export function AddonConfigureForm({
           throw new Error(messageFrom(body, `Could not add the link (HTTP ${response.status}).`));
         }
 
-        returnUrl = nuvioMovieUrl(body.link.id);
-        setAddedName(body.link.displayName ?? body.link.name ?? null);
+        const addedLink = body.link;
+        returnUrl = addedLinkIsZip(addedLink)
+          ? nuvioSeriesUrl(`directstream-zip:${addedLink.id}`)
+          : nuvioMovieUrl(addedLink.id);
+        setAddedName(addedLink.displayName ?? addedLink.name ?? null);
+        setAddedPosterUrl(addedLink.posterUrl ?? null);
+        setAddedLogoUrl(addedLink.logoUrl ?? null);
       }
 
       setNuvioUrl(returnUrl);
@@ -220,6 +249,28 @@ export function AddonConfigureForm({
                   <p className="text-sm font-semibold text-mist-100">
                     Stream ready{addedName ? `: ${addedName}` : ""}. Returning to Nuvio…
                   </p>
+                  {addedPosterUrl || addedLogoUrl ? (
+                    <div className="mt-3 grid gap-3 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-[96px_1fr] sm:items-center">
+                      {addedPosterUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={addedPosterUrl}
+                          alt={`${addedName ?? "Selected title"} poster`}
+                          className="h-36 w-24 rounded-lg object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : null}
+                      {addedLogoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={addedLogoUrl}
+                          alt={`${addedName ?? "Selected title"} logo`}
+                          className="max-h-24 w-full max-w-[240px] object-contain"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
                   <p className="mt-1 text-xs leading-5 text-mist-400">
                     Nuvio should list the DirectStream source. Choose it and press Play if Nuvio
                     did not start automatically. Codec and source compatibility are still checked by

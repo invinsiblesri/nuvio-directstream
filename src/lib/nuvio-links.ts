@@ -2,6 +2,10 @@ export function nuvioMovieUrl(linkId: string): string {
   return `nuvio://movie/${encodeURIComponent(`directstream:${linkId}`)}`;
 }
 
+export function nuvioSeriesUrl(seriesId: string): string {
+  return `nuvio://series/${encodeURIComponent(seriesId)}`;
+}
+
 export function nuvioReturnUrl(type: "movie" | "series", id: string): string {
   if (type === "movie") return `nuvio://movie/${encodeURIComponent(id)}`;
 

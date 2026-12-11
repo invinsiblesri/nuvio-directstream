@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { nuvioMovieUrl, nuvioReturnUrl } from "@/lib/nuvio-links";
+import { nuvioMovieUrl, nuvioReturnUrl, nuvioSeriesUrl } from "@/lib/nuvio-links";
 
 describe("Nuvio title links", () => {
   it("builds an encoded documented Nuvio movie link for DirectStream ids", () => {
     expect(nuvioMovieUrl("9f8c8a18-1234-4abc-8def-1234567890ab")).toBe(
       "nuvio://movie/directstream%3A9f8c8a18-1234-4abc-8def-1234567890ab",
+    );
+  });
+});
+
+describe("Nuvio series links", () => {
+  it("builds an encoded series link for DirectStream ZIP ids", () => {
+    expect(nuvioSeriesUrl("directstream-zip:9f8c8a18-1234-4abc-8def-1234567890ab")).toBe(
+      "nuvio://series/directstream-zip%3A9f8c8a18-1234-4abc-8def-1234567890ab",
     );
   });
 });
