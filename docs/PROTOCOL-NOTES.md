@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -171,11 +171,60 @@ documented Nuvio addon deep link forces automatic playback.
 - strips origin `Set-Cookie`, `WWW-Authenticate`, and hop-by-hop headers;
 - caps how long the upstream request may run.
 
+### DirectStream ZIP series
+
+An authorized saved `.zip` link can expose a **DirectStream ZIP** series. The scanner reads only ZIP
+metadata and local headers with HTTP `Range`, including the end-of-central-directory record, central
+directory, and per-entry local headers; it never downloads the full archive. Supported packs contain
+**individually complete video episodes**, not videos requiring extraction from another container,
+separate audio/video merging, disc images, nested archives, or other preparation.
+
+- Inner video extensions include `.mkv`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`,
+  `.ts`, `.m2ts`, `.m2t`, `.mpg`, `.mpeg`; actual codec/container support remains up to Nuvio.
+- Entries can use ZIP **stored** (`method=0`) or **DEFLATE** (`method=8`) compression. Encrypted
+  entries, other compression methods, ZIP64, and truncated/corrupt directories aren’t supported.
+- Episode matching recognizes `SxxEyy`, `1x01`, `Episode`, `Season … Episode`, common separators,
+  and season/episode numbering. Entries without explicit numbering are listed in natural filename
+  order only when no explicitly numbered episodes are present. Entries aren’t content-scanned to
+  discover episodes hidden inside other containers, and title matching doesn’t invent missing packs.
+- Series `name`, full episode `title`, `season`, `episode`, `thumbnail`, `poster`, `background`, and
+  optional artwork use source/filename/TMDB fields when supplied; `Not reported` isn’t replaced with
+  invented metadata. Release-tag badges and language hints remain **source-name hints, unverified**
+  against inner audio, subtitles, video, output, or playback. `DS4k`, `RM4k`, `4K`, `HDR`, `AV1`, and
+  similar tags don’t prove those properties.
+- Selecting episode ids shown as `directstream-zip:<linkId>:<season>:<episode>`
+  returns a separate token-scoped source URL:
+  `GET /<token>/zip-play/<linkId>/<season>/<episode>`. The id form is
+  `directstream-zip:<linkId>:<season>:<episode>.json` on the addon `stream` route.
+- Only that episode’s bytes are read. No full ZIP pack or full episode is written to disk or rehosted;
+  no other episodes are inflated. The full pack isn’t downloaded, but streaming an inner episode
+  without a byte-range request streams that episode to the client.
+- **Stored entries:** requested inner byte ranges map directly to source byte ranges. Full-episode
+  requests stream just that stored episode. `Content-Range` totals describe the inner episode, not
+  the ZIP archive.
+- **DEFLATE entries:** each requested output range is produced by inflating only that episode from
+  its compressed data start and discarding output before `Range.start`. This supports ranges and
+  `Content-Length`, but repeated scattered seeks re-read compressed prefixes and re-inflate output
+  prefixes; seeking isn’t efficient random access. No temporary per-episode cache/extraction is
+  created. No full-download or VPS claim is made.
+- `GET` and `HEAD`; `Range: bytes=…`; `206` partial responses; `Content-Range`, `Content-Length`,
+  `Accept-Ranges: bytes`, `Content-Type`, safe `Content-Disposition`, `416` + `Content-Range:
+  bytes */<size>`, `Range`-less `200`; unknown ids/tokens receive the normal token-safe `404`.
+- `Content-Type` follows the inner extension. Source `Content-Type`, source body, saved headers, and
+  original signed query credentials aren’t forwarded. Saved request headers remain encrypted at rest,
+  are decrypted only in server memory for source scanning + episode reads, are applied on every
+  upstream hop under SSRF protection, and aren’t exposed to Nuvio or logs. `Cache-Control` is
+  `private, no-store`; CORS safety headers are retained.
+- **`.rar`, `.7z`, `.nzb`, `.torrent`, `.iso`, BDMV, `.zip` inside `.zip`, `.zip` entries needing
+  transcode/remux, video + audio merging, `fileIdx`, `fileMustInclude`, other episode scans, and
+  episode extraction to temporary files aren’t added.** `.zip` does not imply `.rar`/`.7z`, DRM,
+  encrypted archive, compressed *individual* video playback, or efficient DEFLATE random seeking.
+
 ### No added transcode source
 
-Only the original direct/proxy source is emitted. **DirectStream Transcode**, Bunny/Cloudflare output,
-and any other rendition are not included. Stream requests do not invoke `ensureTranscode`, enqueue
-transcoding, or refresh transcoding providers.
+Only the original direct/proxy source and individually renderable ZIP episodes are emitted.
+**DirectStream Transcode**, Bunny/Cloudflare output, and any other rendition are not included. Stream
+requests do not invoke `ensureTranscode`, enqueue transcoding, or refresh transcoding providers.
 
 ### Player headers mode (explicit opt-in)
 

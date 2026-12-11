@@ -12,6 +12,17 @@ function route(request: IncomingMessage, response: ServerResponse): void {
   const path = url.pathname;
   const isHead = request.method === "HEAD";
 
+  if (path === "/pack.zip") {
+    response.writeHead(200, {
+      "Content-Type": "application/zip",
+      "Content-Length": "1000",
+      "Accept-Ranges": "bytes",
+      "Content-Disposition": 'attachment; filename="Season.One.zip"',
+    });
+    response.end(isHead ? undefined : Buffer.alloc(1000));
+    return;
+  }
+
   if (path === "/video.mp4") {
     response.writeHead(200, {
       "Content-Type": "video/mp4",
@@ -172,6 +183,17 @@ afterEach(() => {
 });
 
 describe("media inspection", () => {
+  it("recognizes ZIP season packs without claiming their inner episodes are verified", async () => {
+    const result = await inspectUrl({ url: `${server.origin}/pack.zip` });
+    expect(result.status).toBe("possibly_compatible");
+    expect(result.mime).toBe("application/zip");
+    expect(result.filename).toBe("Season.One.zip");
+    expect(result.size).toBe(1000);
+    expect(result.rangeSupported).toBe(true);
+    expect(result.statusDetail).toContain("stored or DEFLATE video entries");
+    expect(result.statusDetail).toContain("aren’t verified yet");
+  });
+
   it("marks a declared video media type Ready", async () => {
     const result = await inspectUrl({ url: `${server.origin}/video.mp4` });
     expect(result.status).toBe("ready");

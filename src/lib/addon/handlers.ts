@@ -25,6 +25,17 @@ import {
   DIRECTSTREAM_PLAYLIST_ID,
   parsePlaylistEpisode,
 } from "@/lib/addon/builders";
+import {
+  buildZipSeriesCatalog,
+  buildZipSeriesMeta,
+  DIRECTSTREAM_ZIP_CATALOG_ID,
+  isZipLink,
+  parseZipSeriesEpisode,
+  parseZipSeriesId,
+  zipSavedHeaders,
+  zipSeriesName,
+} from "@/lib/addon/zip-series";
+import { scanZipVideoEntries, ZipFormatError, ZipRangeUnsupportedError } from "@/lib/zip-video";
 import { playbackModeOf } from "@/lib/links";
 import { addonHeaders, addonJson, addonNotFound } from "@/lib/addon/headers";
 import { handlePlay } from "@/lib/addon/play";
@@ -103,6 +114,14 @@ function exposedHeadersFor(link: LinkRow): Record<string, string> | undefined {
 }
 
 function errorResponse(error: unknown): Response {
+  if (error instanceof ZipRangeUnsupportedError) {
+    return addonJson({ error: "zip_range_required", message: error.message }, 502);
+  }
+
+  if (error instanceof ZipFormatError) {
+    return addonJson({ error: "zip_unsupported", message: error.message }, 422);
+  }
+
   if (error instanceof RateLimitError) {
     return addonJson(
       { error: "rate_limited" },
@@ -165,6 +184,11 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       return addonJson(buildCatalog(links, origin));
     }
 
+    if (parts[0] === "catalog" && parts[1] === "series" && parts[2] === `${DIRECTSTREAM_ZIP_CATALOG_ID}.json`) {
+      const { links } = await repository!.listLinks(library.id, { limit: 100, offset: 0, sort: "oldest" });
+      return addonJson(await buildZipSeriesCatalog(links, origin));
+    }
+
     if (parts[0] === "catalog" && parts[1] === "series") {
       const skip = parseSkip(parts, DIRECTSTREAM_PLAYLIST_ID);
       if (skip === null) return addonNotFound();
@@ -186,6 +210,15 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
       if (!link) return addonNotFound();
       const metadata = await findTmdbMovieMetadata(link.displayName);
       return addonJson(buildMeta(link, origin, metadata));
+    }
+
+    if (parts[0] === "meta" && parts[1] === "series" && parts.length === 3) {
+      const zipSeries = parseZipSeriesId(parts[2]);
+      if (zipSeries) {
+        const link = await repository!.getLink(library.id, zipSeries.linkId);
+        if (!link || !isZipLink(link)) return addonNotFound();
+        return addonJson(await buildZipSeriesMeta(link, origin));
+      }
     }
 
     if (
@@ -229,6 +262,53 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
         }
       }
 
+      // DirectStream ZIP exposes each archived episode without extracting/downloading the pack.
+      const zipEpisode = targetType === "series" ? parseZipSeriesEpisode(requestedId) : null;
+      if (zipEpisode !== null) {
+        const link = await repository!.getLink(library.id, zipEpisode.linkId);
+        if (!link || !isZipLink(link)) return addonNotFound();
+
+        const entries = await scanZipVideoEntries(link.originalUrl, await zipSavedHeaders(link));
+        const entry = entries.find(
+          (item) => item.season === zipEpisode.season && item.episode === zipEpisode.episode,
+        );
+        if (!entry) return addonNotFound();
+
+        const seriesName = zipSeriesName(link);
+        const episodeTitle = `${seriesName} · ${entry.title || `Episode ${zipEpisode.episode}`}`;
+        const rendered = buildStream(
+          {
+            ...link,
+            displayName: episodeTitle,
+            originalUrl: entry.baseName,
+            proxyEnabled: false,
+            exposeHeaders: false,
+            size: entry.uncompressedSize,
+            mime: null,
+            filename: entry.baseName,
+          },
+          { origin, token: token as string },
+        );
+        const source = rendered.streams[0];
+        if (!source) return addonNotFound();
+
+        source.name = episodeTitle;
+        source.title = episodeTitle;
+        source.url =
+          `${origin.replace(/\/$/, "")}/${encodeURIComponent(token as string)}` +
+          `/zip-play/${encodeURIComponent(link.id)}/${zipEpisode.season}/${zipEpisode.episode}`;
+        source.description = [
+          source.description,
+          `DirectStream ZIP · episode ${zipEpisode.episode} · individual episode streaming`,
+        ].filter(Boolean).join("\n");
+        source.behaviorHints = {
+          ...(source.behaviorHints ?? {}),
+          filename: entry.baseName,
+          videoSize: entry.uncompressedSize,
+        };
+        return addonJson({ streams: rendered.streams });
+      }
+
       // DirectStream Playlist exposes each saved link as an ordered series episode.
       const playlistEpisode = targetType === "series" ? parsePlaylistEpisode(requestedId) : null;
       if (playlistEpisode !== null) {
@@ -237,7 +317,7 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
           offset: 0,
           sort: "oldest",
         });
-        const playlistLinks = links.filter((link) => playbackModeOf(link) !== "inspect_only");
+        const playlistLinks = links.filter((link) => isZipLink(link) || playbackModeOf(link) !== "inspect_only");
         const savedLink = playlistLinks[playlistEpisode - 1];
         if (!savedLink) return addonNotFound();
 

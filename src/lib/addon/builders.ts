@@ -18,6 +18,12 @@ import {
   detectSourceQualityTags,
   qualityBadgeImageUrl,
 } from "@/lib/source-quality-tags";
+import {
+  DIRECTSTREAM_ZIP_CATALOG_ID,
+  DIRECTSTREAM_ZIP_NAME,
+  isZipLink,
+  zipSeriesId,
+} from "@/lib/addon/zip-series";
 import { directStreamId, needsProxyOf, playbackModeOf } from "@/lib/links";
 import type { LinkRow } from "@/lib/types";
 import type { TmdbMovieMetadata } from "@/lib/tmdb";
@@ -66,6 +72,13 @@ export function buildManifest(origin: string) {
         type: "series",
         id: DIRECTSTREAM_PLAYLIST_ID,
         name: DIRECTSTREAM_PLAYLIST_NAME,
+        extra: [{ name: "skip" }],
+        pageSize: PAGE_SIZE,
+      },
+      {
+        type: "series",
+        id: DIRECTSTREAM_ZIP_CATALOG_ID,
+        name: DIRECTSTREAM_ZIP_NAME,
         extra: [{ name: "skip" }],
         pageSize: PAGE_SIZE,
       },
@@ -176,7 +189,7 @@ function playlistEpisodeId(episodeNumber: number): string {
 export function buildSeriesPlaylistMeta(links: LinkRow[], origin: string) {
   const poster = links.find((link) => link.posterUrl)?.posterUrl ?? posterUrl(origin, "playlist");
   const background = links.find((link) => link.backgroundUrl)?.backgroundUrl ?? backgroundUrl(origin);
-  const sourceLinks = links.filter((link) => playbackModeOf(link) !== "inspect_only");
+  const sourceLinks = links.filter((link) => isZipLink(link) || playbackModeOf(link) !== "inspect_only");
 
   return {
     meta: {
@@ -305,6 +318,65 @@ function languageBadge(name: string, kind: "Audio" | "Subtitles"): NonNullable<A
   };
 }
 
+function buildZipStream(link: LinkRow, origin: string, fullTitle: string): AddonStream {
+  const releaseHints = detectReleaseLanguageHints([
+    link.displayName,
+    link.filename,
+    link.originalUrl,
+  ]);
+  const audioLanguages = releaseHints.audioLanguages;
+  const subtitleLanguages = releaseHints.subtitleLanguages;
+  const languageChips = (languages: string[]) =>
+    languages.map((name) => `${languageFlag(name)} ${name}`).join(", ");
+  const audioLine = audioLanguages.length
+    ? `Audio languages (release tag; unverified): ${languageChips(audioLanguages)}`
+    : "Audio languages: Not reported";
+  const subtitleLine = subtitleLanguages.length
+    ? `Subtitles (release tag; unverified): ${languageChips(subtitleLanguages)}`
+    : releaseHints.hasSubtitleTag
+      ? "Subtitles: Included; languages not reported"
+      : "Subtitles: Not reported";
+
+  const qualityTags = detectSourceQualityTags([
+    link.displayName,
+    link.filename,
+    link.originalUrl,
+  ]);
+  const qualityBadges = qualityTags.map((quality) => ({
+    name: quality.label,
+    imageURL: qualityBadgeImageUrl(trimOrigin(origin), quality),
+    tagColor: quality.accent,
+    tagStyle: "filled",
+    textColor: "#ffffff",
+    borderColor: quality.accent,
+  }));
+  const languageBadges = [
+    ...audioLanguages.map((name) => languageBadge(name, "Audio")),
+    ...subtitleLanguages.map((name) => languageBadge(name, "Subtitles")),
+  ].filter((badge): badge is NonNullable<typeof badge> => badge !== null);
+  const badges = [...qualityBadges, ...languageBadges];
+
+  return {
+    name: fullTitle,
+    title: fullTitle,
+    description: [
+      `DirectStream ZIP · ordered episodes inside one archive · stream individual episodes · no full pack download`,
+      `Source · DirectStream ZIP`,
+      audioLine,
+      subtitleLine,
+      qualityTags.length
+        ? `Quality tags (release tag; unverified): ${qualityTags.map((quality) => quality.label).join(" · ")}`
+        : "Quality tags: Not reported",
+      "Release tags come from source naming only; they aren’t verified media inspection or output.",
+    ].join("\n"),
+    externalUrl: `nuvio://series/${encodeURIComponent(zipSeriesId(link.id))}`,
+    audioLanguages,
+    subtitleLanguages,
+    qualityTags: qualityTags.map((quality) => quality.label),
+    ...(badges.length ? { badges } : {}),
+  };
+}
+
 export function buildStream(link: LinkRow, options: StreamBuildOptions): { streams: AddonStream[] } {
   const proxy = link.proxyEnabled;
   const url = proxy
@@ -331,6 +403,11 @@ export function buildStream(link: LinkRow, options: StreamBuildOptions): { strea
 
   const fullTitle =
     shortenReleaseName(link.displayName).trim() || link.displayName.trim() || "Untitled link";
+
+  if (isZipLink(link)) {
+    return { streams: [buildZipStream(link, trimOrigin(options.origin), fullTitle)] };
+  }
+
   const releaseHints = detectReleaseLanguageHints([
     link.displayName,
     link.filename,

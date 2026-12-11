@@ -11,6 +11,7 @@ const DASH_MIME = /(?:dash\+xml)/i;
 const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "flv", "ts", "m2ts"]);
 const AUDIO_EXTENSIONS = new Set(["mp3", "m4a", "aac", "flac", "ogg", "opus", "wav"]);
 const PLAYLIST_EXTENSIONS = new Set(["m3u8", "mpd"]);
+const ZIP_MIME_TYPES = new Set(["application/zip", "application/x-zip-compressed", "multipart/x-zip", "application/x-zip"]);
 
 interface InspectInput {
   url: string;
@@ -134,6 +135,23 @@ function classify(
       ...base,
       status: "unknown",
       statusDetail: "The origin returned HTTP 204 with no content.",
+    };
+  }
+
+  // ZIP season packs aren't passed to Nuvio as archives. DirectStream scans
+  // only the ZIP directory at playback and exposes supported individual video
+  // entries; it doesn't claim that every archive contains playable episodes.
+  const zipLike =
+    (mime !== null && (ZIP_MIME_TYPES.has(mime) || mime.includes("zip"))) ||
+    extension === "zip" ||
+    (filename?.toLowerCase().endsWith(".zip") ?? false);
+
+  if (zipLike) {
+    return {
+      ...base,
+      status: "possibly_compatible",
+      statusDetail:
+        "ZIP archive detected. DirectStream can list individually stored or DEFLATE video entries with valid episode names; inner codecs, episode matching, and playback aren’t verified yet.",
     };
   }
 
