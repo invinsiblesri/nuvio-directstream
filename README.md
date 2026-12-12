@@ -1,538 +1,468 @@
-<a id="top"></a>
-
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://capsule-render.vercel.app/api?type=venom&color=0:0f0c29%2C50:302b63%2C100:24243e&height=260&section=header&text=Nuvio%20DirectStream&fontSize=62&fontColor=ffffff&animation=twinkling&fontAlignY=40&desc=Authorized%20Original-Quality%20Streaming%20%E2%80%A2%20Movie%20%2B%20Series&descAlignY=62&descSize=20&stroke=8a7cff&strokeWidth=1">
-  <img src="https://capsule-render.vercel.app/api?type=venom&color=0:36d1dc,100:5b86e5&height=260&section=header&text=Nuvio%20DirectStream&fontSize=62&fontColor=ffffff&animation=twinkling&fontAlignY=40&desc=Authorized%20Original-Quality%20Streaming%20%E2%80%A2%20Movie%20%2B%20Series&descAlignY=62&descSize=20" width="100%" alt="Nuvio DirectStream"/>
-</picture>
+# Nuvio DirectStream
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=24&duration=2600&pause=700&color=8A7CFF&center=true&vCenter=true&multiline=false&repeat=true&width=760&height=50&lines=Paste+URL+%E2%86%92+Play+%E2%86%92+Watch;Movie+%E2%80%A2+Series+%E2%80%A2+Episodes;Original+Streams+%E2%80%A2+No+Rehosting;DirectStream+ZIP+%E2%80%A2+ZIP64+%E2%80%A2+Per-Episode;TMDB+Poster+%E2%80%A2+Logo+%E2%80%A2+Cast+%2B+Crew;70+Glowing+Release-Tag+Badges" alt="Typing animation"/>
+### Your authorized media. Original quality. One private Nuvio addon.
 
-<p>
-  <img src="https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white"/>
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=0b1728"/>
-  <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Postgres-Required-4169E1?style=for-the-badge&logo=postgresql&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Nuvio-nuvio%3A%2F%2F-7C5CFF?style=for-the-badge"/>
-</p>
-<p>
-  <img src="https://img.shields.io/badge/Deploy-Vercel%20%7C%20Node-0A0A0A?style=flat-square&logo=vercel&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Playback-Original%20Only-22C55E?style=flat-square"/>
-  <img src="https://img.shields.io/badge/ZIP-Stored%20%2B%20DEFLATE%20ZIP64-8A7CFF?style=flat-square"/>
-  <img src="https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white"/>
-  <img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Maintained-Yes-22C55E?style=flat-square"/>
-</p>
+**Movie · Series · Episodes · DirectStream Playlist · DirectStream ZIP**
+Range-aware streaming · TMDB artwork + credits · release-tag badges · no rehosting · no transcoding
 
-<h3>🎬 Private token-scoped Nuvio addon for authorized media.</h3>
-<p><i>Movie + series · full title + year · artwork · release tags · progressive ranges · individual ZIP episodes.</i></p>
-
-<p>
-  <a href="#-quick-start"><b>Quick Start</b></a> ·
-  <a href="#-features"><b>Features</b></a> ·
-  <a href="#-how-it-works"><b>How It Works</b></a> ·
-  <a href="#-installation"><b>Install</b></a> ·
-  <a href="#-configuration"><b>Config</b></a> ·
-  <a href="#-routes--protocol"><b>Routes</b></a> ·
-  <a href="#-deployment"><b>Deploy</b></a> ·
-  <a href="#-troubleshooting"><b>FAQ</b></a>
-</p>
+[Install](#install-in-nuvio) · [Choose a source](#choose-a-source) · [DirectStream ZIP](#directstream-zip) · [Deploy](#deploy) · [Security](#security) · [Limits](#honest-limits)
 
 </div>
 
-<img src="https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png" width="100%"/>
+![DirectStream landing page](docs/screenshot-landing.png)
 
-> [!IMPORTANT]
-> Add **only media you own or are explicitly authorized to access**. DirectStream doesn’t grant
-> rights, bypass DRM/authentication, rehost media, transcode, or convert separate audio/video.
-> It isn’t affiliated with Nuvio or Stremio. Original playback compatibility depends on Nuvio,
-> device decoders, source quality, network, and container/codec support.
+> [!NOTE]
+> DirectStream only accesses media you **own or are explicitly authorized to use**. It does not
+> grant rights, defeat authentication, bypass DRM, remux, transcode, download-then-replay, rehost,
+> or replace Nuvio rendering. A recognized tag or artwork match doesn’t prove codec, audio,
+> subtitle, rendered output, or playback support.
 
 ---
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Rocket.png" width="32"/> Quick Start
+## What you get
 
-Requirements: **Node 20.19+** (22 LTS recommended), **Postgres**, and a stable 32-byte
-`HEADERS_ENCRYPTION_KEY`.
+| Source | What Nuvio receives | Best when… |
+|:--|:--|:--|
+| **DirectStream** | Original HTTP/HTTPS source URL | Nuvio can reach + decode it; no saved headers required |
+| **DirectStream Proxy** | Token-scoped server proxy preserving original bytes + safe ranges | Source needs saved headers, CORS/Range help, or server-side access |
+| **Send headers to player** | Explicitly opt-in `proxyHeaders` | Nuvio supports them; otherwise saved headers aren’t exposed |
+| **Inspect only** | Saved + testable source; no playable output | Keep a source without emitting playback |
+| **DirectStream Playlist** | Ordered saved sources as series episodes | You want several authorized titles/episodes in one series; not chapters inside one file |
+| **DirectStream ZIP** | Supported individual episodes inside `.zip` | Season packs contain complete stored/DEFLATE video entries; no full-pack download |
+| **Add Direct Link** | New source attached to current Nuvio movie/series/episode | Add movie, series, episode, per-title, or per-episode sources; multiple per title |
 
-```bash
-git clone https://github.com/paatrickjaane/nuvio-directstream.git
-cd nuvio-directstream
+### Saved link rendering
 
-npm ci
-npm run gen:key          # prints HEADERS_ENCRYPTION_KEY=...
-cp .env.example .env     # Windows: copy .env.example .env
-# Set DATABASE_URL, paste the generated key, set APP_URL
-npm run db:migrate
-npm run dev
+- Full **Title + Year**, cleaned release name, full `name` + `title`
+- Original **DirectStream** + **DirectStream Proxy** output, not hidden alternate renditions
+- `audioLanguages`, `subtitleLanguages`, `Not reported`, `Included; languages not reported`
+- Source-name release hints marked **unverified**, not verified inner-media inspection
+- **70 glowing release-tag badges** for explicitly reported/derived source names
+- Resolution, codec, HDR, bit depth, source, audio, release, language + related tags when present
+- `4K`, `2160p`, `1080p`, `720p`, `480p`, `HEVC`, `x265`, `H.265`, `10-bit`, `AV1`, `HDR`
+- `BluRay`, `WEB-DL`, `WEBRip`, `DDP5.1`, `MULTi`, `Dual Audio`, `480p WEB-DL`, and similar tags
+- `DS4k` = **4K downscaled**; `RM4k` = **4K remaster in 1080p**
+- **Poster + backdrop + logo**, TMDB **movie + TV**, release year, description + `releaseInfo`
+- Cast + crew `cast`, `director`, `writer`, `app_extras`, `directors`, `writers`, `crew`
+- **TMDB `image.tmdb.org`, no artwork rehosting**; saved artwork wins; generated per-title logo +
+  artwork fallbacks when no source/TMDB image exists
+- Correct `nuvio://movie` / `nuvio://series` launch; `.zip` uses `directstream-zip`
+
+---
+
+## Choose a source
+
+### Playable originals
+
+Directly link **final original media**, not a web page, login screen, downloader page, HTML player,
+or separate video/audio pair. Depending on Nuvio + device support, sources can include final `.mkv`,
+`.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`, `.ts`, `.m2ts`, `.m2t`, `.mpg`, `.mpeg`,
+and other original containers Nuvio can decode. High bitrate, `4K`, `DS4k`, `RM4k`, HEVC, AV1,
+Dolby Vision, HDR, `10-bit`, unusual audio/subtitles, etc. aren’t universally supported.
+
+Check source reachability, **Range**, `Content-Range`, `Content-Length`, `Content-Type`, CORS,
+expiry, authorization + codec/container + client/network. Signed URLs expire; replace or reauthorize.
+
+### Series
+
+Attach `.mkv`, `.mp4`, `.webm`, etc. to actual Nuvio series episodes, use **DirectStream Playlist**
+for ordered saved links, or choose **DirectStream ZIP** for supported per-episode packs. **Add
+Direct Link** is available per title + per episode; title streams aren’t restricted by `idPrefixes`.
+Episode order isn’t inferred from chapters inside a single movie. DirectStream ZIP episode matching
+isn’t claiming that arbitrary scanned TV packs match external Nuvio titles.
+
+### `.zip`
+
+A `.zip` season pack isn’t automatically playable. It needs supported individually complete episodes.
+
+| Supported | Not supported |
+|:--|:--|
+| Standard ZIP + **single-disk ZIP64** | `.rar`, `.7z`, `.nzb`, `.torrent`, `.iso`, BDMV, `.zip` inside `.zip` |
+| **Stored `method=0`** + **DEFLATE `method=8`** | Encrypted entries, other compression, multi-disk, truncated/corrupt ZIP |
+| ZIP64 EOCD + locator + 64-bit fields + per-entry `0x0001` | ZIP64 values beyond safe-integer range |
+| Inner episodes + matching + ordered Season 1 Episodes 1–N output | Separate audio + video, `fileIdx`, `fileMustInclude`, hidden nested-container scans |
+| Pack + inner episodes + per-episode output **>4 GiB when safe** | Full pack read, rehost, disk extraction, transcode/remux, full-download-then-play |
+| `.mkv`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`, `.ts`, `.m2ts`, `.m2t`, `.mpg`, `.mpeg` | Actual Nuvio rendering until tested; no universal codec promise |
+
+---
+
+## DirectStream ZIP
+
+### What is scanned
+
+DirectStream reads only necessary ZIP byte ranges:
+
+1. Tail to find **EOCD**; ZIP64 locator + ZIP64 EOCD when required.
+2. **Central directory**; per-entry local header for supported inner videos.
+3. Selected episode output only.
+
+No full archive, other episode, sample, nested container, or media payload is read just to list
+episodes. Nothing is extracted to disk. Original source remains at its authorized origin. No VPS is
+added. Cache-Control remains `private, no-store`. Source `Content-Type` isn’t blindly forwarded;
+output type follows inner extension. Source headers stay server-side under SSRF on every hop.
+
+### Episode matching + names
+
+Recognized naming includes:
+
+- `SxxEyy`, `S01E01`, `S01.E01`, `S01 E01`, `S01E01`, `Trinity.S01E01…`
+- `1x01`
+- `Episode`, `Episode 1`, `Episode.01`, `Episode 01`
+- `Season`, `Season 1 Episode 1`, `Season.1.Episode.1`, `Season … Episode`
+- Common `_`, `.`, `-`, space + folder/file separators when parseable
+- Natural filename order **only** when no explicit episode numbers exist
+- Unused slots in mixed numbered + unnumbered packs
+- Season + episode IDs; duplicate/missing numbers aren’t silently invented as actual metadata
+
+Titles are cleaned where safe; original inner filename + size hints remain honest. `Not reported`
+stays `Not reported`. Release tags in pack names aren’t verified against inner streams.
+
+### Range output
+
+- `GET`, `HEAD`, optional `Range`; output honors `Range`; `If-Range` applies to compatibility proxy, not ZIP output
+- `Range`-less `200`; partial `206`; unsatisfiable `416`
+- `Content-Range`, `Content-Length`, `Accept-Ranges: bytes`
+- `Content-Type`, safe inline `Content-Disposition`
+- `Content-Range` totals refer to **inner episode**, not ZIP archive
+- **Stored:** requested inner byte range maps directly to source range; efficient arbitrary seeking
+- **DEFLATE:** output range generated by inflating only selected episode + discarding output before
+  `Range.start`; scattered seeks re-inflate prefixes; no efficient random access; no disk cache
+- Repeated directory reads reuse **30-second in-memory directory cache**, not media cache
+- **Stored ZIP64** is the best large-file source when range + renderer + network are suitable
+- DEFLATE seeking + Vercel streaming duration + large-file bandwidth still have real costs
+
+### Source route
+
+```text
+/<token>/zip-play/<linkId>/<season>/<episode>
 ```
 
-Open `http://localhost:3000`, create a private library, and paste an HTTP/HTTPS URL.
+Series id:
 
-> [!TIP]
-> After installing in Nuvio, use **Add & Play** or **DirectStream → Add Direct Link**. `.zip` packs
-> with supported individual episodes open **DirectStream ZIP**. Choose an episode; no full pack is
-> downloaded. Press **Inspect** to recheck an existing source or retrieve TMDB metadata.
+```text
+directstream-zip:<linkId>
+directstream-zip:<linkId>:<season>:<episode>
+```
 
-<div align="right"><a href="#top">⬆ back to top</a></div>
+### Checked against an actual pack
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Gem%20Stone.png" width="32"/> Features
+A read-only check of an authorized **Trinity** `.zip` found **single-disk ZIP64**, ~**4.88 GiB**,
+**7 stored `.mkv` episodes**, Season 1 Episodes 1–7, `S01E01`–`S01E07`, Matroska inner video.
+A **32-byte range** from Episode 1 returned exactly 32 bytes + Matroska magic. **No full pack,
+inner episode, or video content was downloaded.** No presigned URL, credential, inner audio,
+subtitle, codec inspection, or Nuvio rendered-output claim is made.
 
-<table>
-<tr>
-<td width="33%" valign="top">
+---
 
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Inbox%20Tray.png" width="40"/>
+## Add & Play + Nuvio connection
 
-### Library + Input
-- Private token-scoped libraries
-- Movie + series + per-episode sources
-- **Direct Links**
-- **DirectStream Playlist**
-- **Add Direct Link** per title + episode
-- **Add & Play** Vercel form
-- **Dashboard** search, filter, sort, pagination
-- **Inspect**, update, delete, reuse, rotate token
-- Encrypted saved request headers
-- Six mobile-first product screens
+### Vercel / Configure route
 
-</td>
-<td width="33%" valign="top">
+Open:
 
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Film%20Projector.png" width="40"/>
+```text
+https://your-host/<token>/configure
+```
 
-### Original Playback
-- **DirectStream** original source
-- **DirectStream Proxy** byte-range proxy
-- `GET`, `HEAD`, `Range`, `206`, `416`
-- `Content-Range`, `Content-Length`
-- `Accept-Ranges`, `Content-Type`, `Content-Disposition`
-- `Cache-Control: private, no-store`
-- No transcode / remux / rendition / rehosting
-- No `DirectStream Movi`
-- No `DirectStream Transcode`
-- No app-side full-file buffering claim
+1. Paste authorized HTTP/HTTPS URL.
+2. Press **Play**.
+3. DirectStream inspects + saves + returns to Nuvio.
+4. Choose **DirectStream**, **DirectStream Proxy**, or **DirectStream ZIP**.
+5. Choose episode / press **Play** in Nuvio if it doesn’t start automatically.
 
-</td>
-<td width="33%" valign="top">
+Also available:
 
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Optical%20Disk.png" width="40"/>
-
-### DirectStream ZIP
-- **Standard ZIP + single-disk ZIP64**
-- Packs + per-episode output >4 GiB when safe
-- **Stored (`method=0`)**
-- **DEFLATE (`method=8`)**
-- Individually complete video episodes
-- Season / episode discovery
-- Season 1 Episodes 1–N examples
-- Per-episode title, artwork, source, ranges
-- No full-pack read or extraction
-- No other episode inflation
-- No nested `.zip`, `.rar`, `.7z`
-- No separate audio/video merge
-- No `fileIdx` / `fileMustInclude`
-
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Sparkles.png" width="40"/>
-
-### Names + 70 Glowing Badges
-- Full **Title + Year**
-- Cleaned release names
-- `DirectStream` + `DirectStream Proxy`
-- `DirectStream Playlist`
-- `DirectStream ZIP`
-- Resolution + aspect + frame tags
-- Codec + 10-bit + HDR + AV1 + HEVC + x265 + H.265
-- `4K`, `2160p`, `1080p`, `720p`, `480p`
-- `DS4k` — 4K downscaled
-- `RM4k` — 4K remaster in 1080p
-- `BluRay`, `WEB-DL`, `WEBRip`
-- `DDP5.1`, `AAC`, `DTS`, `TrueHD`, `Atmos`
-- `MULTi`, `Dual Audio`, multi-subtitle hints
-- `DS4k`, `RM4k`, case variants + separator variants when explicitly present
-- Source-name hints marked **unverified**
-- `Not reported` / `Included; languages not reported`
-- Badge image: `/brand/badges/<slug>-glow.png`
-- Rebuild with `npm run assets:quality`
-
-</td>
-<td width="33%" valign="top">
-
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Card%20File%20Box.png" width="40"/>
-
-### TMDB Artwork + Credits
-- Movie + **TV series** lookup
-- Cleaned release-title query
-- Poster + backdrop + logo
-- Release year + release info
-- **Cast + Crew**
-- `cast`, `director`, `writer`
-- `app_extras.cast`, `directors`, `writers`, `crew`
-- Saved artwork takes priority
-- TMDB `image.tmdb.org`, no rehosting
-- Generated per-title SVG logo fallback
-- Generated poster/background fallback
-- Honest `Not reported` when metadata isn’t available
-- Existing title artwork supplied by other addons isn’t replaced
-
-</td>
-<td width="33%" valign="top">
-
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Shield.png" width="40"/>
-
-### Security + Reliability
-- SHA-256 token storage; raw token shown once
-- Constant-time token comparison
-- `nuvio://`, **not `stremio://`**
+- `/[token]/configure`
+- **Dashboard → Add Direct Link**
+- `/dashboard/links/new`
+- **Add Direct Link** on any Nuvio movie / series / episode
+- **`nuvio://`**, **not `stremio://`**
+- `.zip` returns `nuvio://series/directstream-zip:<id>`
+- Other saved media returns `nuvio://movie/directstream:<id>`
+- Attached title/episode returns `nuvio://series/<id>` / `nuvio://movie/<id>` targets
 - No token-less manifest
-- No `idPrefixes`
-- SSRF checks on every hop
-- Private/loopback/link-local/reserved blocks
-- DNS validation + pinning + rebinding protection
-- Manual SSRF-checked redirects
-- HTTPS → HTTP downgrade blocked
-- Cross-origin sensitive-header stripping
-- AES-256-GCM + link-ID AAD
-- `INSPECT_BODY_CAP_BYTES = 64 * 1024`
-- Capped inspection; bounded output streams
-- Source-header values never exposed
-- Postgres persistence + migrations
-- No production memory fallback
-- No filesystem persistence
 
-</td>
-</tr>
-</table>
-
-<div align="right"><a href="#top">⬆ back to top</a></div>
-
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Compass.png" width="32"/> How It Works
-
-```mermaid
-flowchart LR
-    U([👤 User]) -->|authorized URL| V[🌐 Nuvio DirectStream<br/>Vercel / Node]
-    V --> I[🔍 Inspect<br/>HEAD + tiny ranged GET]
-    I --> D[(🐘 Postgres<br/>encrypted links + metadata)]
-    U --> N[🎬 Nuvio]
-    N -->|token + catalog + stream| V
-    V --> S[📺 Original Source<br/>Direct or Range Proxy]
-    V --> Z[🗜️ DirectStream ZIP<br/>scan directory + one episode]
-    S --> N
-    Z --> N
-    V --> T[🖼️ TMDB<br/>poster + logo + credits]
-    T --> N
-```
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You
-    participant Addon as Nuvio DirectStream
-    participant Nuvio
-    participant Source as Authorized Origin
-    You->>Addon: Paste URL + Play
-    Addon->>Source: SSRF-safe inspection range
-    Addon->>Addon: Clean title + TMDB + release tags
-    Addon->>Nuvio: nuvio://movie or nuvio://series
-    You->>Nuvio: Choose DirectStream / DirectStream ZIP episode
-    Nuvio->>Addon: Stream request + Range
-    Addon->>Source: Original bytes / selected inner episode ranges
-    Source-->>Nuvio: Progressive output + Content-Range
-    Nuvio-->>You: Render if supported
-```
-
-### DirectStream ZIP details
-
-1. Read ZIP tail + ZIP64 EOCD/locator + central directory using HTTP ranges.
-2. Read local headers only for supported inner-video entries.
-3. Infer `SxxEyy`, `1x01`, `Episode`, `Season … Episode`, common separators, numbering;
-   use natural-name fallback when no explicit episode numbers exist.
-4. Emit one series episode per supported inner video.
-5. **Stored:** read only the requested inner-episode byte range.
-6. **DEFLATE:** inflate only the selected episode; for a range, re-inflate from episode
-   start and discard output before `Range.start`. No disk cache/extraction.
-7. Return exactly the requested output length + correct `Content-Range`, not another episode.
-
-**DEFLATE honesty:** scattered seeking re-inflates compression prefixes; seeking isn’t efficient
-random access. Stored ZIP64 is best. No full-pack downloading, temporary per-episode extraction,
-VPS, remux, or full-download-then-play shortcut is added.
-
-Supported inner containers: `.mkv`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`,
-`.ts`, `.m2ts`, `.m2t`, `.mpg`, `.mpeg`. Actual codec/audio/subtitle compatibility is checked by
-Nuvio. Container labels don’t prove rendered output.
-
-A short **30-second in-memory ZIP directory cache** avoids repeated scans. It caches only directory
-metadata; cache keys are hashed. No media bytes are persisted.
-
-### Supported modes
-
-| Mode | What happens |
-|:--|:--|
-| **Direct** | Nuvio opens original URL; no bytes pass through DirectStream |
-| **DirectStream Proxy** | Deployment reads origin, applies saved server-side headers, forwards Range safely, strips unsafe response headers |
-| **Send headers to player** | Explicit opt-in sends `behaviorHints.proxyHeaders.request`; saved values are otherwise hidden |
-| **Inspect only** | Stored/tested source doesn’t emit playable output; ZIP series requires playable saved links |
-| **DirectStream ZIP** | Supported per-episode output from authorized `.zip`; stored/DEFLATE; standard + single-disk ZIP64; no other pack type |
-
-**DirectStream ZIP `.zip` restrictions:** encrypted entries, multi-disk, other compression,
-truncated/corrupt directories, ZIP64 values beyond safe-integer range, nested archives, `.rar`,
-`.7z`, `.nzb`, `.torrent`, `.iso`, BDMV, `.zip`, disc images, `.zip` inside `.zip`, videos needing
-transcode/remux, video + audio merging, other episode scans, and episode extraction aren’t supported.
-A `.zip` isn’t automatically playable; its entries must satisfy these rules.
-
-<div align="right"><a href="#top">⬆ back to top</a></div>
-
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Toolbox.png" width="32"/> Tech Stack
-
-<div align="center">
-
-<img src="https://skillicons.dev/icons?i=nextjs,react,ts,nodejs,postgres,vercel,githubactions,tailwind&perline=8" alt="Tech stack"/>
-
-| Layer | Tools |
-|:--|:--|
-| **App** | Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS |
-| **Addon** | Nuvio `nuvio://` · movie + series · catalog + meta + stream |
-| **Storage** | Postgres · `pg` · repository interface · migrations · AES-256-GCM |
-| **Validation** | Zod · SSRF · SHA-256 token · encrypted headers |
-| **Playback** | Original source · range-aware proxy · DirectStream ZIP stored/DEFLATE · ZIP64 |
-| **Metadata** | TMDB movie + TV · poster + logo + backdrop + cast/crew · generated fallbacks |
-| **Release UI** | 70 glowing release-tag badges · title cleanup · language hints |
-| **Tests** | Vitest · CI · lint · typecheck · migration · production build |
-| **Deploy** | Vercel · Node self-host · PM2 optional |
-
-</div>
-
-<div align="right"><a href="#top">⬆ back to top</a></div>
-
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png" width="32"/> Installation
-
-### 1. Clone + packages
-
-```bash
-git clone https://github.com/paatrickjaane/nuvio-directstream.git
-cd nuvio-directstream
-npm ci
-```
-
-### 2. Environment
-
-```bash
-npm run gen:key
-cp .env.example .env
-```
-
-Set at least:
-
-```dotenv
-DATABASE_URL=postgresql://…
-HEADERS_ENCRYPTION_KEY=base64:…
-APP_URL=https://your-app.vercel.app
-```
-
-Optional:
-
-```dotenv
-TMDB_API_TOKEN=
-TMDB_API_KEY=
-```
-
-`TMDB_API_TOKEN` = TMDB v4 read access token. `TMDB_API_KEY` = TMDB v3 key alternative.
-Use your own `HEADERS_ENCRYPTION_KEY`; don’t use a key shared in chat. Keep it stable if restoring
-encrypted saved headers. Never commit real `.env`, keys, tokens, signed URLs, database URLs,
-saved-header values, or presigned query credentials.
-
-### 3. Migrate + run
-
-```bash
-npm run db:migrate
-npm run lint
-npm test
-npm run build
-NODE_ENV=production npm run start
-```
-
-### UI preview without Postgres — development only
-
-```bash
-DEV_MEMORY_REPOSITORY=1 npm run dev
-```
-
-No production memory fallback exists. Production without `DATABASE_URL` returns explicit **503**
-diagnostics for data routes; it doesn’t silently switch storage. No filesystem persistence is added.
-
-<div align="right"><a href="#top">⬆ back to top</a></div>
-
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Gear.png" width="32"/> Configuration
-
-| Variable | Required | Purpose |
-|:--|:-:|:--|
-| `DATABASE_URL` | Production | Postgres connection string |
-| `HEADERS_ENCRYPTION_KEY` | Saved headers | 32-byte key as `base64:…`, 64 hex chars, or plain base64; `npm run gen:key` |
-| `APP_URL` | Recommended | Canonical public origin for install, manifest, artwork, callbacks + cookie security |
-| `DATABASE_SSL` | Optional | `auto` (default), `require`, `disable`, `no-verify` |
-| `PROXY_TIMEOUT_MS` | Optional | Proxy upstream timeout; default `280000` |
-| `TMDB_API_TOKEN` | Optional | TMDB v4 read access token |
-| `TMDB_API_KEY` | Optional | TMDB v3 API key alternative |
-| `DEV_MEMORY_REPOSITORY` | Local only | `1` in development; ignored in production |
-| `TEST_DATABASE_URL` | Optional | Postgres repository contract test; CI supplies it |
-| `APP_VERSION` | Built in | App version; don’t set a conflicting value |
-
-`.env.example` lists environment names + notes. `HEADERS_ENCRYPTION_KEY` must remain secret + stable
-only when restoring encrypted saved headers. If a key/token was shared, revoke + rotate it; shared
-presigned URLs should be revoked/expired + replaced.
-
-### Saved request headers
-
-- Sanitized
-- Encrypted AES-256-GCM at rest
-- Link ID used as additional authenticated data
-- Bound to saved link
-- Never returned by config API, logs, errors, catalog, meta, or streams
-- Applied server-side for inspection + source scanning + output
-- Sent to player **only** when explicitly choosing **Send headers to player**
-- **Send headers to player** + **Compatibility proxy** are separate modes
-- Source `Set-Cookie`, `WWW-Authenticate`, hop-by-hop + unsafe response headers stripped
-
-<div align="right"><a href="#top">⬆ back to top</a></div>
-
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Scroll.png" width="32"/> Routes + Protocol
-
-### Nuvio install
+### Install in Nuvio
 
 ```text
 https://your-host/<token>/manifest.json
 nuvio://your-host/<token>/manifest.json
-nuvio://your-host/<token>/configure
 ```
 
-Also: `https://your-host/<token>/configure`
+1. Create library; save token shown **once**.
+2. Add manifest URL in Nuvio.
+3. Recover install + deep link from `/dashboard`, `/dashboard/settings`, or `/api/library/install`.
+4. Rotate token when shared; old token stops working; don’t commit real URLs.
 
-- Token-less `/manifest.json`, wrong/unknown token, unknown route, unknown id:
-  identical **404** `{"error":"not_found"}`
-- Token in URL path, not query
-- `nuvio://`, not `stremio://`
-- No `idPrefixes`
-- `nuvio://` + `nuvio://movie` + `nuvio://series`
-- Movie + series + episode output
-- `origin` + `range` + `if-range` + `accept` safe proxy behavior
-- CORS + `OPTIONS`
-- `Referrer-Policy: no-referrer`
-- `X-Content-Type-Options: nosniff`
-- `X-Robots-Tag: noindex,nofollow`
-- `Cache-Control: private,no-store`
+### Tab + launch behavior
 
-### Addon routes
-
-| Route | Response |
-|:--|:--|
-| `/<token>/manifest.json` | Manifest + `direct-links`, `directstream-playlist`, `directstream-zip` |
-| `/<token>/catalog/movie/direct-links.json` | First page + artwork + full title/year + tags |
-| `/<token>/catalog/movie/direct-links/skip=50.json` | `skip` pagination |
-| `/<token>/catalog/series/directstream-playlist.json` | Ordered saved episodes |
-| `/<token>/catalog/series/directstream-zip.json` | DirectStream ZIP series packs |
-| `/<token>/meta/movie/directstream:<linkId>.json` | Honest source metadata + TMDB + tags; no header values |
-| `/<token>/meta/series/directstream-playlist.json` | Ordered saved links |
-| `/<token>/meta/series/directstream-zip:<linkId>.json` | ZIP episodes + artwork + per-episode titles + matching |
-| `/<token>/stream/movie/directstream:<linkId>.json` | Original Direct / Proxy source + hints + badges |
-| `/<token>/stream/series/<episodeId>.json` | Attached + ZIP + playlist episode output + Add Direct Link |
-| `/<token>/stream/movie/<nuvioTitleId>.json` | Attached + Add Direct Link |
-| `/<token>/play/<linkId>` | Optional range-streaming compatibility proxy; requires `proxyEnabled` |
-| `/<token>/zip-play/<linkId>/<season>/<episode>` | Selected ZIP episode; `GET`, `HEAD`, Range `206`/`416`, safe output headers |
-| `/title-logo/<id>?name=…` | Generated per-title SVG logo fallback |
-
-### Stream output
-
-```json
-{
-  "name": "Trinity 2026",
-  "title": "Trinity 2026",
-  "description": "…release tags + audio/subtitle + verified disclaimers…",
-  "url": "https://…original-or-token-proxy",
-  "audioLanguages": ["Multi-language"],
-  "subtitleLanguages": [],
-  "qualityTags": ["1080p", "WEB-DL", "MULTi", "AAC", "H.265"],
-  "badges": [{ "name": "1080p", "imageURL": "…/brand/badges/1080p-glow.png" }],
-  "behaviorHints": { "filename": "Trinity.2026.1080p.mkv", "videoSize": 123 }
-}
-```
-
-ZIP `.zip` streams instead expose `nuvio://series/directstream-zip:<linkId>`; episodes resolve to
-`directstream-zip:<linkId>:<season>:<episode>`. ZIP source fields aren’t replaced by invented
-metadata; explicitly reported source-name tags remain **unverified** against inner media/output.
-
-### Add Direct Link
-
-- **`/[token]/configure`** for one source; `.zip` routes to `directstream-zip`
-- **Dashboard → Add Direct Link**
-- **Add Direct Link** on any movie / series / episode
-- **Add Direct Link** per title + episode
-- Multiple sources per title/episode
-- **Add Direct Link** isn’t replaced if another addon supplies title artwork
 - Single-flight **Play**; no duplicate `nuvio://` launches
-- No automatically created `_blank` browser tab
-- Reuses current tab `_self`; `window.location.assign`
-- Attempts `window.close`; **Close tab** + **Open in Nuvio** fallback
-- Browser may block `window.close` on user-opened tabs; close manually
-- External `nuvio://` needs installed + registered Nuvio handler
+- Reuses `_self`; `window.location.assign`; **no DirectStream `_blank` tab creation**
+- `window.close` attempts + **Close tab** + **Open in Nuvio** fallback
+- Browser can block `window.close` on user-opened tabs; close manually
+- `nuvio://` requires installed + registered Nuvio handler
+- **Poster + logo** shown in Vercel when available; generated per-title logo for ZIP when needed
+- **Cannot wire regular Nuvio buffering speed + logo-reveal `progress` + speed display from an
+  addon.** Nuvio `OpeningOverlay` exists, but regular `progress` isn’t fed; speed uses P2P rebuffer.
+  That requires separate Nuvio app work; DirectStream-only changes can’t guarantee it.
+- Fully loaded output doesn’t prove logo rendering + playback until tested in Nuvio
+
+---
+
+## Protocol map
+
+### Nuvio routes
+
+| Route | Purpose |
+|:--|:--|
+| `/<token>/manifest.json` | Manifest + `direct-links`, `directstream-playlist`, `directstream-zip`; no `idPrefixes` |
+| `/<token>/catalog/movie/direct-links.json` | Movie saved links + artwork + full title/year + tags |
+| `/<token>/catalog/movie/direct-links/skip=50.json` | `skip` pagination; page size 50 |
+| `/<token>/catalog/series/directstream-playlist.json` | Ordered saved series |
+| `/<token>/catalog/series/directstream-zip.json` | ZIP packs |
+| `/<token>/meta/movie/directstream:<id>.json` | Movie + inspection + TMDB + tags + cast/crew |
+| `/<token>/meta/series/directstream-playlist.json` | Ordered episodes |
+| `/<token>/meta/series/directstream-zip:<id>.json` | ZIP episodes + matching + titles + artwork + tags |
+| `/<token>/meta/series/<id>.json` / `/<token>/meta/movie/<id>.json` | Existing titles + Add Direct Link |
+| `/<token>/stream/movie/directstream:<id>.json` | Original + proxy + hints + badges |
+| `/<token>/stream/series/directstream-zip:<id>:<season>:<episode>.json` | Selected ZIP episode source |
+| `/<token>/stream/series/directstream-playlist:1:<episode>.json` | Ordered playlist episode |
+| `/<token>/stream/movie/<nuvioTitleId>.json` / `/<token>/stream/series/<episodeId>.json` | Attached + Add Direct Link |
+| `/<token>/play/<id>` | `proxyEnabled` original-source range proxy; `GET`, `HEAD`, `OPTIONS`, `Range`, `206`, `Content-Range`, `Content-Length`, `Accept-Ranges`, `416`, `HEAD` |
+| `/<token>/zip-play/<id>/<season>/<episode>` | Selected ZIP output + `GET`, `HEAD`, `OPTIONS`, range + safe headers + `416` |
+| `/title-logo/<id>?name=…` | Generated per-title SVG logo; no token in generated ZIP logo URL for series metadata token scope |
+
+Safe responses: CORS + `OPTIONS`, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store`,
+`X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex,nofollow`, safe header allowlists,
+`Content-Range`, `Content-Length`, `Accept-Ranges`, `Content-Type`, `Content-Disposition`.
+Unknown/missing/wrong token + unknown route + `/manifest.json` + `/[token]/manifest.json` token
+failure returns identical **404 `{"error":"not_found"}`**. No `Set-Cookie`, `WWW-Authenticate`,
+hop-by-hop, source-secret, arbitrary response header leakage.
 
 ### Config API
 
-Cookie or `Authorization: Bearer <token>`.
+Cookie **or** `Authorization: Bearer <token>`.
 
-| Method | Route | Purpose |
-|:--|:--|:--|
-| `POST` | `/api/libraries` | Create library; returns token once |
-| `POST` | `/api/library/session` | Sign in; set session cookie |
-| `GET` | `/api/library` | Library identity + stats |
-| `GET` | `/api/library/install` | Rehydrate install URL + deep link |
-| `POST` | `/api/library/rotate` | Rotate token; return new token once |
-| `POST` | `/api/library/logout` | Clear cookie |
-| `GET/POST` | `/api/links` | List + add + `reuseExisting` |
-| `GET/PATCH/DELETE` | `/api/links/[id]` | Read + update + delete |
-| `POST` | `/api/links/[id]/inspect` | Re-inspect |
-| `POST` | `/api/test-link` | Inspect without saving |
-| `POST` | `/api/title-streams` | Attach to title/episode |
-| `GET` | `/api/health` | Version + DB + encryption + TMDB + diagnostics |
-| `GET` | `/api/library/install` | Rehydrate install |
+```text
+POST   /api/libraries
+POST   /api/library/session
+GET    /api/library
+GET    /api/library/install
+POST   /api/library/rotate
+POST   /api/library/logout
 
-See [docs/PROTOCOL-NOTES.md](docs/PROTOCOL-NOTES.md).
+GET/POST       /api/links
+GET/PATCH/DELETE /api/links/[id]
+POST   /api/links/[id]/inspect
+POST   /api/test-link
+POST   /api/title-streams
+GET    /api/health
 
-<div align="right"><a href="#top">⬆ back to top</a></div>
+GET    /[token]/configure
+GET    /[token]/catalog…
+GET    /[token]/meta…
+GET    /[token]/stream…
+```
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Counterclockwise%20Arrows%20Button.png" width="32"/> Deployment
+`POST /api/links` + `POST /api/title-streams` accept authorized URLs; saved headers are encrypted;
+`reuseExisting`, normalized URL reuse, inspection + metadata enrichment are supported.
+`POST /api/links` `reuseExisting: true` returns `reused` + existing link.
+Add title streams uses `{ type: "movie" | "series", id, url }`; per-episode id normally
+`<seriesId>:<season>:<episode>`. Add title streams aren’t rendered if inspect-only; source count
+can exceed one; **Add Direct Link** remains when no source exists.
+
+Details: [Protocol notes](docs/PROTOCOL-NOTES.md)
+
+---
+
+## TMDB + release-tag details
+
+### Metadata
+
+Set `TMDB_API_TOKEN` (TMDB v4 read access token) or `TMDB_API_KEY` (TMDB v3 key).
+
+- Search `/search/movie`, fallback `/search/tv`
+- Movie + TV `name` + `title`, `poster`, `backdrop`, `logo`, `releaseInfo`, release year
+- **Cast + crew** `cast`, `director`, `writer`, `app_extras`, `directors`, `writers`, `crew`
+- TMDB titles cleaned of release-group + `SxxEyy` + `1x01` + `Episode` + `Season` + season +
+  resolution + source + audio + dub + quality + other release noise when recognized
+- Saved `.zip` + `.mkv` + `.mp4` + `.webm` + title streams use TMDB when matching
+- Saved link `displayName` + `filename` + `originalUrl` + source-name hints are checked
+- `findTmdbMovieMetadata`, `app_extras`, `poster`, `logo`, `background`, `releaseInfo`, `releaseYear`
+- Existing links can refresh title + artwork + metadata with **Inspect**
+- Press **Inspect** to clear an earlier failed/cached lookup where applicable; don’t assume
+  unrelated existing title artwork can be replaced
+- No credentials printed; no artwork rehosted; no invented match
+
+### Release tags
+
+`SOURCE_QUALITY_TAGS` + generated `public/brand/badges/*-glow.png`; **70** total. Rebuild
+`npm run assets:quality`. Explicitly reported names can include:
+
+**Video:** `4320p`, `8K`, `2160p`, `4K`, `1440p`, `1080p`, `720p`, `576p`, `480p`, `360p`,
+`240p`, `HD`, `FHD`, `UHD`, `SD`, `DS4k`, `RM4k`, `Remux`, `HDR`, `HDR10`, `HDR10+`,
+`Dolby Vision`, `HLG`, `SDR`, `10-bit`, `12-bit`, `8-bit`, `H.265`, `x265`, `HEVC`, `H.264`,
+`x264`, `AVC`, `AV1`, `VP9`, `VP8`, `XviD`, `DivX`, `MPEG-2`, `MPEG-4`
+**Source:** `BluRay`, `Blu-ray`, `WEB-DL`, `WEBRip`, `WEB`, `BRRip`, `BDRip`, `DVD`, `HDTV`,
+`HDRip`, `Proper`, `Repack`, `Extended`, `Remastered`, `IMAX`, `3D`, `Hardsub`, `Criterion`,
+`Director’s Cut`, `Unrated`, `FHD`, `UHD`, `Remux`
+**Audio:** `AAC`, `AC3`, `E-AC3`, `DD5.1`, `DDP5.1`, `DTS`, `DTS-HD`, `TrueHD`, `Atmos`, `FLAC`,
+`Opus`, `MP3`, `PCM`, `MULTi`, `Dual Audio`, `MULTi-SUBS`, `Multi-language`, `Audio`, `Subtitles`
+when actually supported by emitted tags; only explicitly reported tags are rendered.
+
+`DS4k`, `RM4k`, `4K`, `HDR`, `Dolby Vision`, `AV1`, `HEVC`, `x265`, `H.265`, `10-bit`, `MULTi`,
+`Dual Audio`, `480p`, `WEB-DL`, etc. are **names/release hints**, not proof of rendered output.
+
+---
+
+## Security model
+
+- **Token:** 32-byte URL-safe generated token; raw shown once; only SHA-256 stored; constant-time
+  compare; token rotation invalidates old install; `<token>` is secret; `nuvio://` token scope
+- **No token-less `/manifest.json`**; unknown + wrong + missing + invalid return safe `404`
+- **SSRF:** HTTP/HTTPS only; reject URLs containing usernames + passwords; DNS resolve +
+  validate **every address**; pin safe target; block private, loopback, link-local, CGNAT, multicast,
+  reserved, cloud-metadata + non-public ranges; reject DNS rebinding; block private IPv4/IPv6 +
+  mapped forms + decimal/octal/hex tricks; reject insecure downgrade; blocked source + unknown
+  token aren’t confused; every output + inspection + scan + redirect hop rechecked
+- **Redirects:** manual max 5; revalidate origin + DNS + scheme + target; strip sensitive
+  cross-origin `auth`, `token`, `secret`, `key`, `cookie` + related headers; no arbitrary
+  `Content-Length`, `Host`, `Set-Cookie`, `WWW-Authenticate`, hop-by-hop forwarding
+- **Headers:** sanitize; AES-256-GCM; link ID additional authenticated data; encrypted at rest;
+  key `HEADERS_ENCRYPTION_KEY`; no plaintext saved-header values in config API, output, logs,
+  errors, catalog, meta, source, commits, or chat; no accidental secret printing
+- **Rate limits** + honest diagnostics + redacted logs + `INSPECT_BODY_CAP_BYTES = 64 * 1024`
+- **No full-file inspection:** HEAD + tiny ranged GET only when needed; no accidental full download
+- **No DRM / auth bypass / piracy / rehosting / provider passthrough secret exposure**
+- **No remote command** features in Nuvio DirectStream
+
+---
+
+## Data + protocol details
+
+### Persistence
+
+**Postgres only** in production; `DATABASE_URL`; generated `<token>` + link metadata + encrypted
+headers + title streams + release/artwork fields + `schema_migrations`; token SHA-256; repository
+abstraction; no production memory fallback; no filesystem persistence; no production secret
+fallback; `.env` never committed.
+
+`MemoryRepository` only tests + explicit development `DEV_MEMORY_REPOSITORY=1`; hard-disabled
+production. Production without `DATABASE_URL` returns **503** diagnostics; no silent memory mode.
+
+### Migrations
+
+```bash
+npm run db:migrate
+```
+
+Migrations: `0001_init`, `0002_title_streams`, `0003_tmdb_metadata`, `0004_cloudflare_transcode`.
+No README change requires migration. `0004_cloudflare_transcode` dormant legacy schema **doesn’t
+mean transcode output**; **DirectStream Transcode not emitted**; Bunny/Cloudflare providers aren’t
+called. Preserve `schema_migrations`, applied migration ledger + existing data + backups.
+
+### Movie + series output
+
+- `nuvio://`, no `stremio://`
+- `types: ["movie","series"]`
+- `resources: ["catalog","meta","stream"]`
+- No `idPrefixes`
+- No `DirectStream Movi`, external Movi, `DirectStream Transcode`, Bunny, Cloudflare, extra output
+- No app patch; only Nuvio DirectStream repo
+- `DirectStream` + `DirectStream Proxy` + `DirectStream Playlist` + `DirectStream ZIP`
+- Original source only; no `sourceAudioUrl`, no `fileIdx`, no `fileMustInclude`
+- **Title + Year**, release tags + verified/unverified distinction, `Not reported`
+
+---
+
+## Development
+
+```bash
+npm ci
+npm run gen:key
+npm run db:migrate
+npm run lint
+npm test
+npm run build
+```
+
+Useful:
+
+```bash
+npm run assets
+npm run assets:quality
+npm run db:migrate
+npm run lint
+npm test
+npm run build
+```
+
+Repo:
+
+```text
+src/app/[token]/[...path]/        Nuvio token routes + play proxy
+src/app/[token]/configure/        Add & Play
+src/app/[token]/zip-play/[id]/[season]/[episode]/
+src/app/title-logo/[id]/          generated per-title logo
+src/components/                   six-screen mobile-first UI + forms
+src/lib/addon/builders.ts         name/title + artwork + release output
+src/lib/addon/handlers.ts         catalog + meta + stream + ZIP + per-title routes
+src/lib/addon/play.ts             SSRF-safe range proxy
+src/lib/addon/zip-play.ts         per-episode ZIP output
+src/lib/addon/zip-series.ts       ZIP series + TMDB + artwork
+src/lib/zip-video.ts              ZIP + ZIP64 + stored/DEFLATE + ranges + cache
+src/lib/release-name.ts           title/year + release cleanup
+src/lib/source-quality-tags.ts    70 badges
+src/lib/source-language-hints.ts  audio/subtitle hints
+src/lib/tmdb.ts                   movie + TV + artwork + cast/crew
+src/lib/repository/               Postgres + repository + migrations support
+src/lib/crypto/headers.ts         encryption + AAD
+src/lib/ssrf.ts                   SSRF + pinned DNS + safe redirects
+migrations/                       Postgres migrations
+public/brand/badges/              70 generated badge PNGs
+tests/                            ZIP64 + range + rendering + security + protocol tests
+docs/                             protocol + deployment + acceptance + troubleshooting
+```
+
+---
+
+## Deploy
 
 ### Vercel
 
-1. Import repository.
+1. Import repo.
 2. Add `DATABASE_URL`, `HEADERS_ENCRYPTION_KEY`, `APP_URL`.
 3. Optional `TMDB_API_TOKEN` / `TMDB_API_KEY`.
-4. Run `npm run db:migrate` once with production `DATABASE_URL`.
+4. `npm run db:migrate` once against production Postgres.
 5. Redeploy.
-6. Open `https://your-app.vercel.app/configure`, create library.
-7. Add Nuvio `https://your-app.vercel.app/<token>/manifest.json`.
-8. Check `/api/health`, version, Postgres, encryption, TMDB.
+6. `GET /api/health`; check version + Postgres + encryption + TMDB + diagnostics.
+7. Create library `/configure`; add `nuvio://` + `https://…/<token>/manifest.json`.
+8. Test original + proxy + artwork + ZIP64 + range + per-episode + TMDB + playlist + title sources.
 
-**Do not share** presigned source URLs, `X-Amz-*`, `X-Amz-Signature`, `X-Amz-Credential`, saved
-headers, `HEADERS_ENCRYPTION_KEY`, raw `<token>`, database URLs, `pg_dump`, or repo secrets.
-Do not accidentally print them in logs, commands, commits, issues, or AI chats; revoke + rotate
-anything shared.
+Environment:
 
-#### Vercel streaming honesty
+```dotenv
+DATABASE_URL=
+HEADERS_ENCRYPTION_KEY=
+APP_URL=https://your-app.vercel.app
+TMDB_API_TOKEN=
+TMDB_API_KEY=
+DATABASE_SSL=auto
+PROXY_TIMEOUT_MS=280000
+TEST_DATABASE_URL=
+DEV_MEMORY_REPOSITORY=
+```
 
-- Direct playback bypasses Vercel body streaming.
-- Compatibility proxy + DirectStream ZIP read/stream bytes through serverless functions.
-- Vercel has bandwidth, response-duration, memory, timeout + platform limits.
-- Full packs aren’t downloaded; per episode + range doesn’t remove platform limits.
-- DEFLATE scattered seeks can re-inflate prefixes + use bandwidth.
-- **Stored ZIP64** is best for progressive + efficient seeking.
-- Very large source + inner episodes still need source CORS/Range + client/network + renderer support.
-- No external VPS added.
+- `DATABASE_SSL`: `auto`, `require`, `disable`, `no-verify`
+- `PROXY_TIMEOUT_MS`: default `280000`
+- `APP_VERSION`: built in; don’t set conflicting override
+- Vercel response-duration, bandwidth, memory, timeout, platform streaming limits remain
+- Direct original avoids Vercel body proxy; **proxy + ZIP read source + output through serverless**
+- Full pack not read, but per-episode + range doesn’t eliminate platform/network/client limits
+- No VPS added; separate hosting only if origin CORS/Range, extraction, transcode, cache, or client
+  capability needs it, which isn’t implemented here
 
 ### Self-host
 
@@ -543,242 +473,170 @@ npm run build
 NODE_ENV=production npm run start
 ```
 
-Set `APP_URL`; TLS-terminating reverse proxy; preserve `Range`, `Content-Range`, `Content-Length`,
-`Accept-Ranges`, streaming + `proxy_buffering off`; `X-Forwarded-Proto`; `X-Forwarded-Host`.
-Preserve `DATABASE_URL`, `HEADERS_ENCRYPTION_KEY`, `schema_migrations`, existing data, tokens +
-encrypted headers when moving; backup + `pg_dump` / `pg_restore` + restore + verify first.
-Don’t restore into an unprepared database; don’t replace DB without preserving key + data.
+Set `APP_URL` + TLS-terminating reverse proxy. Preserve `Range`, `Content-Range`, `Content-Length`,
+`Accept-Ranges`, `Content-Type`, streaming; `proxy_buffering off`; `X-Forwarded-Proto`;
+`X-Forwarded-Host`. `PM2` optional. Keep DB + key + tokens + encrypted headers + applied migrations
++ data stable; `pg_dump` / `pg_restore` backup + restore + verify; don’t print secrets; don’t reset
+or replace DB unprepared. No `git checkout`, `git reset`, `git clean`, `git add -A`, forced audit
+upgrade, `stremio://`, Nuvio app patch.
 
-### Auto-deploy reference
+---
 
-```mermaid
-flowchart LR
-    P[🧑‍💻 git push main] --> C[🧪 Lint + Test + Migration + Build]
-    C --> D[🚀 Vercel / Node deploy]
-    D --> H[🩺 /api/health + smoke checks]
-```
+## Tests + CI
 
-CI runs `npm ci`, `npm run lint`, `npm run db:migrate`, `npm test`, `npm run build`.
-No `git reset --hard`, `git checkout` reset, `git clean`, forced audit upgrades, or `git add -A`
-is needed for deployment. No Nuvio app patch is part of this repo.
+**Current checked result: 142 passed, 1 skipped**; CI runs `TEST_DATABASE_URL`, migration,
+repository contract, full tests + build. Without `TEST_DATABASE_URL`, repository test can skip;
+GitHub Actions supplies PostgreSQL. `TEST_DATABASE_URL` local optional. No unrun check is called
+passing. CI runs `npm ci`, `npm run lint`, `npm run db:migrate`, `npm test`, `npm run build`.
+Production health + rendered Nuvio + actual source + actual TMDB results are separate checks.
 
-<div align="right"><a href="#top">⬆ back to top</a></div>
+Coverage includes token + safe `404`, matching-token, CORS + `OPTIONS`, `HEAD`, `Range`, `206`,
+`416`, `Content-Range`, `Content-Length`, `Accept-Ranges`, `Content-Type`, `Content-Disposition`,
+encryption + tamper + AAD + wrong key + non-leakage, SSRF + redirect + header strip, inspection +
+caps + honest status, full title + `Not reported`, 70 badges + release aliases + language hints,
+playlist + per-title + per-episode + title streams + ordering + source routing, original-only
+rendering + no `DirectStream Movi` + no `DirectStream Transcode`, **ZIP stored + DEFLATE + ZIP64 +
+64-bit fields + `SxxEyy` + `1x01` + `Episode` + `Season` + artwork + output-byte accuracy +
+Content-Range + Content-Length**, TMDB movie + TV + artwork + cast/crew + generated logo,
+no `stremio://`, no `idPrefixes`, migration + build.
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Card%20Index%20Dividers.png" width="32"/> Project Structure
+---
 
-```text
-nuvio-directstream/
-├── src/
-│   ├── app/
-│   │   ├── [token]/
-│   │   │   ├── [...path]/            # Nuvio addon
-│   │   │   ├── configure/            # Token-scoped Add & Play
-│   │   │   │   # /play/[id] handled by [...path] original-source range proxy
-│   │   │   └── zip-play/[id]/[season]/[episode]/
-│   │   └── title-logo/[id]/          # Generated per-title logo
-│   ├── components/                   # Six-screen mobile-first UI + forms
-│   └── lib/
-│       ├── addon/
-│       │   ├── builders.ts           # Full title, tags, artwork, series + streams
-│       │   ├── handlers.ts           # Catalog + meta + stream + ZIP routing
-│       │   ├── play.ts               # SSRF-safe Range proxy
-│       │   ├── zip-play.ts           # Selected ZIP episode output
-│       │   └── zip-series.ts         # ZIP series + TMDB + artwork
-│       ├── inspect.ts                # Honest inspection incl. ZIP
-│       ├── zip-video.ts              # ZIP + ZIP64 + stored/DEFLATE scanner + ranges
-│       ├── release-name.ts           # Title + year + release cleanup
-│       ├── source-quality-tags.ts    # 70 release-tag badges
-│       ├── source-language-hints.ts  # Audio/subtitle hints
-│       ├── tmdb.ts                   # Movie + TV + artwork + cast/crew
-│       ├── repository/               # Postgres + repository + tests + memory(dev/tests)
-│       ├── crypto/headers.ts         # AES-256-GCM + AAD
-│       ├── ssrf.ts                   # SSRF + pinned DNS + safe redirects
-│       └── http.ts                   # SafeRequest + bounded reads
-├── migrations/                       # Postgres migrations + schema_migrations
-├── public/brand/badges/              # 70 generated glowing tags
-├── scripts/                          # Asset + key + migration helpers
-├── tests/                            # Vitest regression + ZIP64 + range + security
-└── docs/                             # Protocol + deployment + acceptance
-```
+## Honest limits
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Puzzle%20Piece.png" width="32"/> Development
+- Source can’t grant rights, defeat DRM, expose protected media, repair expired/private URLs, or
+  guarantee source uptime + bandwidth + CORS + Range + encoding + authorization + container +
+  codec + subtitle + audio support.
+- Original quality is preserved when emitted; **rendered output** depends on Nuvio + device + source
+  + network + display + DRM/OS + engine + hardware. No universal `4K`, `DS4k`, `RM4k`, HDR, Dolby
+  Vision, `AV1`, HEVC, `10-bit`, high-bitrate, audio/subtitle, watch-party, auto-play, `DS4k`,
+  `RM4k`, `Dolby Vision`, `HDR`, `4K`, `MULTi`, `2160p`, `1080p`, `720p`, `HEVC`, `x265`, `AV1`
+  claims. `DS4k` + `RM4k` tags don’t prove 4K rendering + original `DS4k` source + remaster output.
+- Inspection checks HTTP + range + source-name hints, not inner codecs, actual tracks, contents,
+  episode truth, rendered output, watch party + device. ZIP scanning checks container directory,
+  not inner codec + audio/subtitle + playback.
+- `.zip` only for individually stored/DEFLATE complete supported inner videos; no `.rar`, `.7z`,
+  `.nzb`, `.torrent`, `.iso`, BDMV, `.zip`, nested pack, encrypted, multi-disk, other method,
+  corrupt/truncated, separate audio/video, `fileIdx`, `fileMustInclude`, `fileMustInclude`,
+  transcode/remux, archive extraction-to-disk, full pack. `.zip` doesn’t imply arbitrary `.zip`
+  inside `.zip`, `.rar`, `.7z`, compressed inner video, `.mkv`, `.mp4` rendering guarantee.
+- DEFLATE not efficient random access; stored ZIP64 best. No full episode + full pack disk cache.
+- Compatibility proxy + ZIP output aren’t local unlimited streaming; Vercel + Node timeouts +
+  platform + source + output limits apply. No hosting change + no VPS.
+- HLS/DASH classified but not rewritten + fully validated; no `DirectStream Transcode`, `.zip`
+  conversion, `DirectStream Movi`. No source ordering + auto-play + watch-party verification claim.
+- TMDB requires credentials + accurate title/year + type + source match; no invented metadata;
+  generated artwork isn’t TMDB artwork; existing other-addon artwork isn’t replaced. `Not reported`
+  means no verified/source/TMDB value, not failed rendering.
+- Browser `window.close` can be blocked; no guaranteed external app handler + close. Regular
+  buffering speed + logo reveal need Nuvio app patch. No Nuvio app change.
+- Real device + real Nuvio + real source + watch-party + screenshot + production manual acceptance
+  still required. Current automated + read-only checks aren’t real Nuvio rendering.
 
-```bash
-npm run assets
-npm run assets:quality
-npm run gen:key
-npm run db:migrate
-npm run lint
-npm test
-npm run build
-```
+### Release tags quick reference
 
-- No transcode provider output.
-- No `DirectStream Movi`, external Movi player, `DirectStream Transcode`, Bunny/Cloudflare output.
-- Dormant legacy provider modules/fields aren’t emitted; no provider is called.
-- No app-side remux, extraction-to-disk, `.zip` inside `.zip`, or full-download shortcut.
-- No `DirectStream Transcode`, `stremio://`, `idPrefixes`.
-- Preserve original source + release tags + `Not reported` + verified-tag disclaimers.
+| Tag | Meaning as rendered source hint |
+|:--|:--|
+| `4K`, `2160p`, `1080p`, `720p`, `480p` | Resolution named in source; output not verified |
+| `HEVC`, `x265`, `H.265`, `H.264`, `x264`, `AVC`, `AV1` | Codec named; renderer support separate |
+| `10-bit`, `12-bit`, `8-bit`, `HDR`, `HDR10`, `HDR10+`, `Dolby Vision`, `HLG` | Color/depth named; actual output separate |
+| `BluRay`, `WEB-DL`, `WEBRip`, `Remux`, `Proper`, `Repack`, `Extended`, `Remastered`, `IMAX` | Release/source named; not verified disc/source fidelity |
+| `DDP5.1`, `DD5.1`, `AAC`, `DTS`, `DTS-HD`, `TrueHD`, `Atmos`, `FLAC`, `PCM`, `MP3`, `E-AC3`, `AC3` | Audio named; actual tracks separate |
+| `MULTi`, `Dual Audio`, `MULTi-SUBS`, `Multi-language`, `English`, `Tamil`, etc. | Language named; actual tracks + languages separate; `Not reported` if absent |
+| `DS4k`, `RM4k` | `DS4k` 4K downscaled; `RM4k` 4K remaster in 1080p; tag only |
+| `480p WEB-DL`, `MULTi`, `AAC5.1`, `H.265`, `Trinity`, `Oggy` | Source release hints when explicitly present; not inner verification |
 
-<div align="right"><a href="#top">⬆ back to top</a></div>
+---
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Test%20Tube.png" width="32"/> Tests
+## FAQ
 
-```bash
-npm run lint
-npm test
-npm run build
-```
+**Can it play my `.zip` season pack?**
+Only supported single-disk standard/ZIP64 `.zip` containing individually complete **stored** or
+**DEFLATE** `.mkv` / `.mp4` / `.webm` / other supported inner videos with valid matching. It won’t
+open `.rar`, `.7z`, `.iso`, BDMV, nested packs, encrypted/multi-disk packs, separate audio/video,
+or episodes needing remux/transcode. Full pack isn’t downloaded. Paste final per-episode `.mkv` /
+`.mp4` URLs or attach episodes to Nuvio when no supported `.zip` path exists.
 
-Coverage includes:
+**Will DEFLATE seeking work?**
+Ranges are supported, but scattered seeks re-inflate output prefixes from episode start; not
+efficient random access. Use stored ZIP for efficient arbitrary seeking if source + renderer permit.
 
-- Token auth + matching-token + safe identical **404**
-- Rotation + session + secret-safe output
-- AES-256-GCM + tamper + wrong key + AAD + saved-header non-leakage
-- SSRF IPv4/IPv6 + DNS + redirect + rebinding + private ranges + header stripping
-- SSRF on scan + output hop + every redirect hop
-- HEAD + Range + `206` + `Content-Range` + `Content-Length` + `416`
-- Full title + year + `Not reported` + unverified release-tag disclaimers
-- **70 glowing badges** + source tag aliases + `DS4k` + `RM4k`
-- `DirectStream`, `DirectStream Proxy`, `DirectStream Playlist`, per-title + per-episode
-- `DirectStream ZIP`: stored + DEFLATE + ZIP64 + `Content-Range` + output byte accuracy
-- ZIP64 EOCD + locator + 64-bit fields + per-entry extras + >4 GiB offsets
-- ZIP episode matching + ordering + titles + artwork + `SxxEyy` + `1x01` + `Episode` + `Season`
-- No `DirectStream Movi`, `DirectStream Transcode`, transcode calls, `stremio://`, `idPrefixes`
-- Migration + Postgres + repository + CI + production build
+**Will my codec/audio/subtitle tracks work?**
+DirectStream doesn’t transcode or remux. Nuvio + hardware/OS + source + tracks + container decide;
+`MULTi`, `Dual Audio`, `DDP5.1`, `HDR`, `DS4k`, `RM4k`, `4K`, `HEVC`, `AV1`, `10-bit` don’t
+guarantee rendered tracks. Subtitles aren’t injected; separate audio isn’t merged.
 
-Current local result: **142 passed, 1 skipped**. CI runs with `TEST_DATABASE_URL`, repository tests,
-migration + full checks. Real Nuvio + device + actual source playback + TMDB results require separate
-manual acceptance; automated checks don’t prove rendered output.
+**Will TMDB logo + poster + cast/crew work?**
+When credentials + matching title + type + source + TMDB `image.tmdb.org` + Nuvio rendering work,
+yes. Saved artwork + TMDB + generated logo + generated artwork fallbacks are output when available;
+`Not reported` isn’t invented. Trinity test checked source scanning + read-only inner range; actual
+Nuvio rendering + exact TMDB result + screenshots remain manual checks.
 
-Migrations shipped: `0001_init`, `0002_title_streams`, `0003_tmdb_metadata`, `0004_cloudflare_transcode`.
-No migration is required for this README; **`0004_cloudflare_transcode` dormant legacy schema doesn’t
-mean transcoding output is emitted.** Keep `schema_migrations`, existing data + backups.
+**Can Nuvio close my browser tab + show buffering speed + fill logo on buffering?**
+DirectStream supplies logo + artwork + progressive ranges + single-flight + close attempts. Browser
+`window.close` can be blocked; no duplicate tabs are created. Regular buffering speed + logo reveal
+`progress` + speed display need Nuvio app patch; P2P speed isn’t regular streaming. DirectStream
+can’t control Nuvio `VodCache`, buffering thresholds, `OpeningOverlay`, renderer + app settings.
 
-<div align="right"><a href="#top">⬆ back to top</a></div>
+**Can it cache or pre-extract just my episode?**
+Only short in-memory ZIP directory cache. No media rehosting, temporary extraction, per-episode disk
+cache, full pack, full episode cache. DEFLATE streams output without saving; Nuvio’s separate app
+`VodCache`, if enabled, may cache read bytes independently; DirectStream can’t disable it.
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Red%20Question%20Mark.png" width="32"/> Troubleshooting
+**Is `stremio://` supported?** No. Use `nuvio://`.
+**Is `DirectStream Movi` added?** No.
+**Is `DirectStream Transcode` added?** No.
+**Is another source rendition added?** No.
+**Is an external VPS required?** No for supported stored/DEFLATE per-episode ZIP + range output;
+separate delivery/hosting only if source CORS/Range + extraction/remux/transcoding/cache/client
+capability + network needs it, not implemented.
+**Is `idPrefixes` set?** No.
+**Is anything downloaded in full or rehosted?** No full-pack + no rehosting; selected output +
+requested ranges + stored/DEFLATE individual episode output are streamed when requested. Full inner
+episode output can occur when no `Range` is requested or a range covers the episode; full-pack
+output isn’t added.
+**What if my stream only downloads instead of buffers + plays?** Check source + `Range` + response
+headers + expiry + codec + Nuvio `VodCache` + renderer + network + actual Nuvio test; no guarantee
+from scanning alone. No Nuvio app patch is made.
+**What if no title + year + logo + cast/crew + matching + artwork?** Check TMDB key + source name +
+year + type + matching + `image.tmdb.org` + generated fallback + source/TMDB saved artwork; `Not
+reported`. Press **Inspect**; no invented data.
+**What if my source has `DS4k`, `RM4k`, `480p WEB-DL`, `Dual Audio`, `[CN & Nick Dub]`, `Oggy and
+the Cockroaches`, Season 1, `S01E01`, `S01E02`, …?** Release name + inner episode checks can show
+source hints + per-episode output when pack entries match; actual rendered output + languages +
+`CN & Nick Dub` aren’t inferred beyond explicitly supported hints; no missing `S01E01` / `S01E02`
+episode is invented.
+**What if my ZIP64 `Trinity` pack has 7 stored `.mkv`, ~4.88 GiB, S01E01–S01E07, E1–E7, Matroska,
+MULTi, AAC, H.265, 1080p, WEB-DL, NF, 4kHdHub.Com?** Supported stored ZIP64 per-episode scanning +
+range output; rendered codec + audio + output still require Nuvio; no `MULTi` output merge.
+**Which migrations + env + scripts + repo files + app version + docs + tests + version bump?** See
+above + [Protocol](docs/PROTOCOL-NOTES.md) + [Deployment](docs/DEPLOYMENT.md); version fields
+must sync package + lock + `APP_VERSION` + header + protocol + test + change set.
 
-<details>
-<summary><b>Bot… no, Nuvio does not answer</b></summary>
-
-- Check `/api/health`.
-- Confirm addon installed `nuvio://…`, not `stremio://…`.
-- Confirm token + `/<token>/manifest.json`.
-- Confirm Nuvio scheme handler + installed app.
-- Reopen **DirectStream** + press **Play**.
-
-</details>
-
-<details>
-<summary><b>URL saved but nothing plays</b></summary>
-
-- Source must be **original media**, not web page/login/download landing.
-- Check origin **Range**, `Content-Range`, `Content-Length`, `Content-Type`, CORS.
-- Check codec/container + Nuvio/device decoder + network + source validity.
-- Check expired presigned URL + saved headers + `authRequired`.
-- **Inspect** again.
-- Choose **DirectStream Proxy** if origin needs server-side headers + CORS/Range fixes.
-- Existing `.zip` needs supported individual episodes + valid ZIP64 directory.
-
-</details>
-
-<details>
-<summary><b>DirectStream ZIP doesn’t list episodes</b></summary>
-
-- `.zip` only; `.rar`, `.7z`, `.nzb`, `.torrent`, `.iso`, BDMV, nested `.zip` aren’t supported.
-- Require standard/single-disk ZIP or ZIP64, valid EOCD + central directory + local headers.
-- Entries: stored/DEFLATE, individually complete video, no encryption, no other compression.
-- Source must allow `Range`, correct `Content-Range`, `Content-Length`, `Accept-Ranges`.
-- Check `SxxEyy`, `1x01`, `Episode`, `Season + Episode`, natural names + actual matching.
-- No separate audio/video; no remux/transcode; no episodes hidden inside other containers.
-- Presigned URL may have expired.
-- Fully loaded output doesn’t imply app-level cache or renderer status.
-
-</details>
-
-<details>
-<summary><b>DEFLATE seeking is slow</b></summary>
-
-Use **stored ZIP**, not DEFLATE, for efficient arbitrary seeking. DEFLATE range output requires
-re-inflation from episode start. No full pack read; no full episode disk cache; no efficient DEFLATE
-random access. Full output streams only when requested.
-
-</details>
-
-<details>
-<summary><b>Poster/logo/cast not shown</b></summary>
-
-- Configure `TMDB_API_TOKEN` or `TMDB_API_KEY`; **Inspect** again.
-- Check cleaned **Title + Year** + TV vs movie matching + `image.tmdb.org`.
-- Existing saved/TMDB artwork takes priority.
-- Generated per-title logo + artwork fallback if TMDB/source logo is absent.
-- Cast/crew are emitted when TMDB supplies them.
-- Another addon’s title artwork isn’t replaced.
-- Not reported ≠ invented metadata; source-name release tags aren’t verified output.
-
-</details>
-
-<details>
-<summary><b>Browser tab wasn’t closed / another tab appeared</b></summary>
-
-DirectStream uses `_self`, no duplicate launch + `window.close` attempts. Browser security can block
-`window.close` for user-opened tabs. Use **Close tab** or close manually; no duplicate tabs are created
-by DirectStream. A missing `nuvio://` handler can cause browser-side handling. Don’t press **Play**
-repeatedly.
-
-</details>
-
-<details>
-<summary><b>Buffering speed + logo-reveal progress</b></summary>
-
-Regular Nuvio `OpeningOverlay` logo output + artwork are supplied. But regular buffering speed +
-logo-reveal `progress`, and speed display require a **Nuvio app patch**, which this DirectStream-only
-task forbids. Nuvio P2P speed uses P2P rebuffer display, not regular streams. Fully loaded output
-alone doesn’t prove playback. No claim is made.
-
-</details>
-
-<details>
-<summary><b>Migration / database / production proxy</b></summary>
-
-- `DATABASE_URL is not set.`
-- `DATABASE_URL` set but DB unreachable; verify SSL + network + schema.
-- Run `npm run db:migrate`; check `schema_migrations`.
-- `HEADERS_ENCRYPTION_KEY` missing/invalid; restore original key if reading encrypted headers.
-- Don’t drop DB; preserve + restore + verify; don’t print secrets.
-- Proxy large episodes needs adequate bandwidth + timeout + range + renderer support.
-- No `stremio://`, app remux, transcode, rehost, full pack.
-
-</details>
+---
 
 ## Contributing
 
-1. Fork.
-2. Create a branch.
+1. Fork + branch.
+2. Add tests for protocol + matching + ranges + ZIP64 + metadata + rendering + security + inspection.
 3. Run `npm run lint`, `npm test`, `npm run build`.
-4. Add tests for protocol + ZIP64 + range + metadata + security changes.
-5. Bump patch version after every change set + sync package + lock + `APP_VERSION` + header +
-   `docs/PROTOCOL-NOTES.md` + `tests/addon.test.ts`.
-6. Open pull request.
+4. Update protocol + deployment + honest limits.
+5. Bump patch version + sync package + lock + `APP_VERSION` + header + protocol + test + change set.
+6. No Nuvio app patch; no `stremio://`; no `idPrefixes`; no `DirectStream Movi`; no
+   `DirectStream Transcode`; no transcoding; no rehosting; no full pack; no `.rar` / `.7z` / `.zip`
+   inside `.zip`; no `fileIdx` / `fileMustInclude`; no production memory; no filesystem persistence.
+7. Never commit keys, tokens, raw presigned URLs, source-header values, secrets + private config.
 
-<img src="https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png" width="100%"/>
+---
 
-<div align="center">
+## Security reporting + license
 
-<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Spider.png" width="64"/>
+See [SECURITY.md](SECURITY.md). Do not paste secrets, presigned query credentials, `X-Amz-*`,
+`X-Amz-Signature`, `X-Amz-Credential`, source-header values, raw `<token>`, database URLs, keys +
+repo secrets + saved-header data into issues/chat. Revoke + rotate anything shared. Report
+vulnerabilities through authorized secure channel.
 
-### Nuvio DirectStream
+**MIT © 2026**. See [LICENSE](LICENSE). Original Nuvio DirectStream project; not affiliated with
+Nuvio or Stremio; no `stremio://`.
 
-**Original streams. Authorized sources. Private token-scoped library.**
-
-<a href="https://github.com/paatrickjaane/nuvio-directstream"><img src="https://img.shields.io/badge/GitHub-paatrickjaane%2Fnuvio-directstream-26A5E4?style=for-the-badge&logo=github&logoColor=white"/></a>
-
-<sub>⭐ Star this repo if it helps you.</sub>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://capsule-render.vercel.app/api?type=waving&color=0:24243e%2C50:302b63%2C100:0f0c29&height=140&section=footer">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5b86e5,100:36d1dc&height=140&section=footer" width="100%"/>
-</picture>
-
-</div>
+<div align="right"><a href="#top">⬆ back to top</a></div>
