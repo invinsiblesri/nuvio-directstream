@@ -1,6 +1,6 @@
 export const APP_NAME = "Nuvio DirectStream";
 export const APP_ID = "io.github.invinsiblesri.nuvio-directstream";
-export const APP_VERSION = "0.1.18";
+export const APP_VERSION = "0.1.19";
 export const APP_DESCRIPTION =
   "Play authorized direct media links from your own library. Direct URLs, honest diagnostics, and an optional compatibility proxy.";
 
