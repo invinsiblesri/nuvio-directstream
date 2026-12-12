@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Link2, Play, ShieldCheck, Sparkles, X } from "lucide-react";
 import { nuvioLinkFor, nuvioReturnUrl, savedLinkIsZip } from "@/lib/nuvio-links";
+import { isPublicSharedToken, PUBLIC_SHARED_MANIFEST_URL } from "@/lib/public-shared";
 
 export type AddonTargetType = "movie" | "series";
 
@@ -186,6 +187,25 @@ export function AddonConfigureForm({
         setSubmitting(false);
       }
     }
+  }
+
+  if (isPublicSharedToken(token)) {
+    return (
+      <main className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6">
+        <section className="glass relative mx-auto max-w-3xl rounded-3xl p-6 shadow-glass sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-electric-300">Shared public addon</p>
+          <h1 className="mt-3 text-3xl font-semibold text-mist-100">Read-only DirectStream</h1>
+          <p className="mt-3 leading-6 text-mist-400">
+            Install the shared read-only catalog in Nuvio. This token can’t add, edit, remove,
+            inspect, rotate, or inject sources. Use your own private generated library for personal
+            additions.
+          </p>
+          <pre className="mt-5 overflow-x-auto rounded-xl border border-white/10 bg-ink-950/60 p-4 text-sm text-mist-100">
+            <code>{PUBLIC_SHARED_MANIFEST_URL}</code>
+          </pre>
+        </section>
+      </main>
+    );
   }
 
   const addedLogoSrc =

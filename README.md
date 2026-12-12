@@ -1,6 +1,6 @@
 # Nuvio DirectStream
 
-**Token-scoped Nuvio addon for authorized original streams · movie + series + episodes · TMDB · release tags · Range · ZIP64**
+**Shared read-only + private token-scoped Nuvio addon for authorized original streams · movie + series + episodes · TMDB · release tags · Range · ZIP64**
 
 Original source only. No rehosting, transcoding, remuxing, DRM/authentication bypass, full-pack
 downloading, `stremio://`, `DirectStream Movi`, `DirectStream Transcode`, or `idPrefixes`. Rendered
@@ -8,23 +8,26 @@ output depends on Nuvio, source, network, hardware, codecs, audio/subtitles, con
 
 ---
 
-## 🚀 Add to Nuvio: one manifest URL
+## 🚀 Add to Nuvio: one shared read-only manifest URL
 
-Add this **only manifest URL** in Nuvio **Settings → Addons → Add addon**, replacing **`<token>`**
-with your private generated token. Or copy the exact generated URL from **Dashboard → Install in
-Nuvio** or `/dashboard/settings`.
+**Everyone can use this one public URL.** Add it in Nuvio **Settings → Addons → Add addon**. No token
+value, private login, replacement, `<token>`, `nuvio://` addon link, self-hosted variant, or second
+URL is needed for the shared read-only catalog.
 
 ```text
-https://nuvio-directstream.vercel.app/<token>/manifest.json
+https://nuvio-directstream.vercel.app/public/manifest.json
 ```
 
-- Production app: `https://nuvio-directstream.vercel.app`
-- Self-hosted replace origin; retain `/<token>/manifest.json`
-- Token-scoped; **no token-less `/manifest.json`**; safe `404`; raw token shown once
-- Keep `<token>`, source URLs, presigned query credentials + saved-header values private
-- `<token>` acts as key; sharing this generated URL grants library access; **rotate token** if shared
-- Optional `/[token]/configure`, or `https://nuvio-directstream.vercel.app/<token>/configure`
-- `nuvio://`, **not `stremio://`.** No `stremio://`
+- `public` means **read-only shared access**, not a secret; safe `404`; no token-less `/manifest.json`
+- Shared catalog only; sources aren’t added, injected, edited, removed, re-inspected, or replaced by
+  anyone using `public`; `Add Direct Link` is hidden; shared sources are curated separately
+- No shared private saved-header values; source + header + token secrets aren’t printed; presigned
+  source URLs require authorization + aren’t automatically added; expiry + source permission apply
+- Shared rendering uses token-scoped `/public/...`; private users retain own generated
+  `/<token>/manifest.json`, `/[token]/configure`, `Dashboard → Install in Nuvio`, token rotation;
+  private generated raw token isn’t printed here
+- `nuvio://`, **not `stremio://`.** No `stremio://`; no `idPrefixes`; production app
+  `https://nuvio-directstream.vercel.app`; self-hosted public URL uses own origin + `/public`
 
 ---
 
@@ -33,8 +36,8 @@ https://nuvio-directstream.vercel.app/<token>/manifest.json
 | Area | Included |
 |:--|:--|
 | **Streams** | `DirectStream`, `DirectStream Proxy`, original output, safe range streaming, `Content-Range`, `Content-Length`, `Content-Type`, `Content-Disposition`, `Accept-Ranges`, `GET`, `HEAD`, `OPTIONS`, `Range`, `206`, `416`, `If-Range` proxy, `no-store`, CORS |
-| **Nuvio** | Movie + series + episodes; per-title + per-episode **Add Direct Link**; multiple sources; **DirectStream Playlist**; **DirectStream ZIP**; title + episode routing; `nuvio://movie`, `nuvio://series` |
-| **Saved links** | Inspect, update, delete, reuse normalized URL, display name, re-check, encrypted saved request headers; hidden values; explicit **Send headers to player**; **Inspect only**; **DirectStream Proxy** + player-header conflicts |
+| **Nuvio** | Movie + series + episodes; per-title + per-episode **Add Direct Link** for private libraries; hidden for `public`; multiple sources; **DirectStream Playlist**; **DirectStream ZIP**; `nuvio://movie`, `nuvio://series` |
+| **Saved links** | Shared `public` read-only; private inspect/update/delete/reuse/recheck/name; encrypted saved request headers; hidden values; explicit **Send headers to player**; **Inspect only**; `public` can’t expose saved headers; proxy conflicts |
 | **Names** | Full **Title + Year**, cleaned release name, `name`, `title`, `description`, `releaseInfo`, `Not reported`, honest diagnostics |
 | **Artwork** | TMDB movie + TV + cartoon matching; `poster`, `logo`, `background`; release year; `image.tmdb.org`; saved artwork first; generated per-title logo + generated artwork fallbacks; `/title-logo/[id]?name=…` |
 | **Credits** | `cast`, `director`, `writer`, `app_extras`, `directors`, `writers`, `crew`; `Cast + Crew`; `Director`, `Writer`, `Screenplay`, `Story`, `Teleplay`, `Producer`, `Editor`, `Composer`, etc. when TMDB has them |

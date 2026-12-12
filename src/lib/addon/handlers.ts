@@ -37,6 +37,7 @@ import {
 } from "@/lib/addon/zip-series";
 import { scanZipVideoEntries, ZipFormatError, ZipRangeUnsupportedError } from "@/lib/zip-video";
 import { playbackModeOf } from "@/lib/links";
+import { isPublicSharedToken, PUBLIC_SHARED_TOKEN } from "@/lib/public-shared";
 import { addonHeaders, addonJson, addonNotFound } from "@/lib/addon/headers";
 import { handlePlay } from "@/lib/addon/play";
 
@@ -60,11 +61,27 @@ function decodeSegment(segment: string): string | null {
 async function authenticate(
   token: string | null,
   repository: Repository | null,
-): Promise<{ id: string; tokenHash: string } | null> {
+): Promise<{ id: string; tokenHash: string; publicShared: boolean } | null> {
   if (!repository) throw new DatabaseNotConfiguredError();
   if (!token || token.length === 0 || token.length > 256) return null;
 
   const digest = hashToken(token);
+
+  if (isPublicSharedToken(token)) {
+    const sharedDigest = hashToken(PUBLIC_SHARED_TOKEN);
+    let shared = await repository.findLibraryByTokenHash(sharedDigest);
+    if (!shared) {
+      try {
+        shared = await repository.createLibrary(sharedDigest);
+      } catch {
+        // Concurrent first use may have created the shared read-only library.
+        shared = await repository.findLibraryByTokenHash(sharedDigest);
+      }
+    }
+    if (!shared || !safeEqualHex(shared.tokenHash, sharedDigest)) return null;
+    return { id: shared.id, tokenHash: shared.tokenHash, publicShared: true };
+  }
+
   const library = await repository.findLibraryByTokenHash(digest);
   if (!library) return null;
 
@@ -73,7 +90,7 @@ async function authenticate(
   // if it is reused elsewhere.
   if (!safeEqualHex(library.tokenHash, digest)) return null;
 
-  return { id: library.id, tokenHash: library.tokenHash };
+  return { id: library.id, tokenHash: library.tokenHash, publicShared: false };
 }
 
 function methodNotAllowed(): Response {
@@ -102,8 +119,8 @@ function parsePlayId(value: string): string | null {
   return match?.[1] ?? null;
 }
 
-function exposedHeadersFor(link: LinkRow): Record<string, string> | undefined {
-  if (!link.exposeHeaders || link.headerCount === 0 || !link.encryptedHeaders) {
+function exposedHeadersFor(link: LinkRow, publicShared = false): Record<string, string> | undefined {
+  if (publicShared || !link.exposeHeaders || link.headerCount === 0 || !link.encryptedHeaders) {
     return undefined;
   }
   try {
@@ -256,7 +273,7 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
             buildStream(storedLink, {
               origin,
               token: token as string,
-              exposedHeaders: exposedHeadersFor(storedLink),
+              exposedHeaders: exposedHeadersFor(storedLink, isPublicSharedToken(token)),
             }),
           );
         }
@@ -325,7 +342,7 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
           buildStream(savedLink, {
             origin,
             token: token as string,
-            exposedHeaders: exposedHeadersFor(savedLink),
+            exposedHeaders: exposedHeadersFor(savedLink, isPublicSharedToken(token)),
           }),
         );
       }
@@ -341,18 +358,20 @@ export async function handleAddonRequest(input: AddonRequestInput): Promise<Resp
         buildStream(link, {
           origin,
           token: token as string,
-          exposedHeaders: exposedHeadersFor(link),
+          exposedHeaders: exposedHeadersFor(link, isPublicSharedToken(token)),
         }).streams,
       );
 
-      renderedStreams.push(
-        buildTitleAddInStream({
-          origin,
-          token: token as string,
-          type: targetType,
-          id: requestedId,
-        }),
-      );
+      if (!isPublicSharedToken(token)) {
+        renderedStreams.push(
+          buildTitleAddInStream({
+            origin,
+            token: token as string,
+            type: targetType,
+            id: requestedId,
+          }),
+        );
+      }
 
       return addonJson({ streams: renderedStreams });
     }

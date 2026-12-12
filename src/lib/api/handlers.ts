@@ -8,7 +8,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "@/lib/errors";
-import { assertMutationOrigin, requireLibrary } from "@/lib/api/auth";
+import { assertMutationOrigin, requireLibrary, requireMutableLibrary } from "@/lib/api/auth";
 import { apiJson } from "@/lib/api/response";
 import {
   addLinkSchema,
@@ -255,7 +255,7 @@ export async function createLinkHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   await enforceRateLimit(repository!, `add:${auth.library.id}`, 30, 3600);
@@ -277,7 +277,7 @@ export async function addTitleStreamHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   await enforceRateLimit(repository!, `title-stream:${auth.library.id}`, 60, 3600);
@@ -307,7 +307,7 @@ export async function updateLinkHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   await enforceRateLimit(repository!, `update:${auth.library.id}`, 120, 3600);
@@ -329,7 +329,7 @@ export async function deleteLinkHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   const deleted = await deleteSavedLink(
@@ -347,7 +347,7 @@ export async function inspectLinkHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   await enforceRateLimit(repository!, `inspect:${auth.library.id}`, 60, 3600);
@@ -364,7 +364,7 @@ export async function testLinkHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   await enforceRateLimit(repository!, `test:${auth.library.id}`, 60, 3600);
@@ -389,7 +389,7 @@ export async function rotateTokenHandler(
   repositoryOverride?: Repository | null,
 ): Promise<Response> {
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
-  const auth = await requireLibrary(request, repository);
+  const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
 
   await enforceRateLimit(repository!, `rotate:${auth.library.id}`, 5, 3600);

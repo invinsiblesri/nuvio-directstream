@@ -1,6 +1,6 @@
 {
   "name": "nuvio-directstream",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "private": true,
   "description": "A token-scoped Nuvio addon for playing authorized direct media links.",
   "license": "MIT",

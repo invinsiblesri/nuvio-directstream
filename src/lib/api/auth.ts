@@ -1,4 +1,5 @@
 import { DatabaseNotConfiguredError, UnauthorizedError } from "@/lib/errors";
+import { isPublicSharedToken } from "@/lib/public-shared";
 import { hashToken, safeEqualHex } from "@/lib/token";
 import type { Repository } from "@/lib/repository/interface";
 import type { LibraryRow } from "@/lib/types";
@@ -35,6 +36,17 @@ export async function requireLibrary(
   }
 
   return { library, token, source };
+}
+
+export async function requireMutableLibrary(
+  request: Request,
+  repository: Repository | null,
+): Promise<AuthenticatedLibrary> {
+  const auth = await requireLibrary(request, repository);
+  if (isPublicSharedToken(auth.token)) {
+    throw new UnauthorizedError("The shared public library is read-only.");
+  }
+  return auth;
 }
 
 /**
