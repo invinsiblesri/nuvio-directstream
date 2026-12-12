@@ -25,7 +25,7 @@ to open `nuvio://movie/directstream%3A<linkId>`. Press Play inside Nuvio if play
 ```json
 {
   "id": "io.github.invinsiblesri.nuvio-directstream",
-  "version": "0.1.24",
+  "version": "0.1.25",
   "name": "Nuvio DirectStream",
   "description": "Play authorized direct media links from your own library…",
   "logo": "https://your-host/brand/logo.png",
@@ -151,6 +151,38 @@ and direct/proxy playback model. `title_streams` stores only an association `(li
 link_id)`, **not media bytes**. Multiple URLs can be attached to one title/episode. Returning to
 Nuvio lists the source; Nuvio itself starts/offers playback, buffers ranges, and checks codecs. No
 documented Nuvio addon deep link forces automatic playback.
+
+### Conditional authorized HubDrive / HubCloud source resolution
+
+Regular + per-title + per-episode + edited source URLs first call `resolveHubSourceUrl`. Only on
+recognized HubDrive `/file`, `/drive`, `/video`, `/packs`, `/pack`, HubDrive + HubCloud pages does
+it inspect **already source-emitted** `hubcloud.php`, `Generate`, `Download Link`, `hubcloud`, simple
+non-obfuscated links + emitted mirrors. `hubcloud.php` generated pages may expose source-emitted
+Cloudflare R2, `workers.dev`, direct-download, FSL + other mirrors. No ad-gate + obfuscated JS +
+`homelander`, `FlareSolverr`, `curl_cffi`, TLS impersonation, `turnstile`, proxy/VPN, hardcoded key,
+DRM/auth + source restriction bypass; no unauthorized scraping. Require explicit permission +
+provider/site/source terms + copyright + rendered output.
+
+HTML reads are capped `INSPECT_BODY_CAP_BYTES`. Source-emitted candidates incl. output extensions
+`.mkv`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`, `.ts`, `.m2ts`, `.m2t`, `.mpg`,
+`.mpeg`, `.zip` are checked independently. With saved/sanitized `Referer`, `User-Agent`, `Origin`,
+`Accept`, `Cookie`, `Authorization`, `Range`, other headers when applicable, send `Range: bytes=0-0`.
+Require `GET` `206`, `Content-Range`, `Content-Length`, `Content-Type`, `Accept-Ranges`, correct
+range totals + output `Content-Disposition`/filename + extension when exposed; verify one output byte,
+not full media. `HEAD`, `GET`, `OPTIONS`, `Range`, `416`, `Content-*`, CORS + rendered output + expiry
+remain separate verification. Reject `.rar`, `.7z`, `.nzb`, `.torrent`, `.iso`, BDMV, `.m3u8`,
+`.mpd`, nested packs, `.zip` inside `.zip`, separate audio/video, incorrectly matching outputs;
+actual supported `.zip` output uses **DirectStream ZIP** per-episode scanner + matching + `ZIP64`,
+not arbitrary pack expansion.
+
+Unverified + ordinary + unsupported sources pass through unchanged. `safeRequest` SSRF validation
+applies every request + redirect + output read; saved headers remain encrypted + server-side + AAD +
+not exposed + not printed. Generated output reuses original + proxy + TMDB + artwork + release tag +
+`Not reported`, series + per-episode + ordered output + `DirectStream Playlist`, per-title +
+per-episode **Add Direct Link**, `DirectStream`, `DirectStream Proxy`, `DirectStream Playlist`,
+`DirectStream ZIP`. No full rehost + no full download + no full pack + no transcode/remux + no
+`fileIdx`, `fileMustInclude`, `sourceAudioUrl`, app patch. **Send headers to player** conflicts with
+proxy. **Public** shared remains read-only + curated private shared content; no shared source secrets.
 
 ### Direct mode (default, no saved headers)
 

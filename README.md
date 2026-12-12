@@ -82,6 +82,51 @@ transcode/remux, `fileIdx`, `fileMustInclude`, `sourceAudioUrl`, `.rar`, `.7z`, 
 `.iso`, BDMV. `.zip`, `.rar`, `.7z`, `.nzb`, `.torrent`, `.iso`, BDMV distinctions preserved.
 No full download + no rehosting + no `fileIdx` + no `fileMustInclude`.
 
+### Conditional authorized HubDrive / HubCloud
+
+`src/lib/hub-source.ts` can resolve **already exposed** `hubcloud.php`, `Generate`, `Download Link`,
+HubDrive + HubCloud targets into emitted authorized direct output + supported `.zip`, then reuse
+current streaming + TMDB + episode matching + artwork + release-tag rendering. Require permission +
+site/provider/source terms + copyright + rendered output; no advertised matching proves rights.
+**HubDrive** `/file`, `/drive`, `/video`, `/packs`, `/pack`, **HubCloud** `hubcloud.php`, generated
+pages + emitted mirrors are considered only when matching source-exposed links are already in HTML.
+
+**Supported output:** `.mkv`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.avi`, `.wmv`, `.flv`, `.ts`,
+`.m2ts`, `.m2t`, `.mpg`, `.mpeg`, `.zip`. Unsupported outputs incl. `.rar`, `.7z`, `.nzb`,
+`.torrent`, `.iso`, BDMV, nested packs, separate audio/video, transcode/remux, `fileIdx`,
+`fileMustInclude`, `sourceAudioUrl`, `.m3u8`, `.mpd` aren’t considered. `.zip` uses existing
+**DirectStream ZIP** stored + DEFLATE + single-disk ZIP64 per-episode scanning + matching.
+
+**Adapter probes** source-emitted candidates incl. Cloudflare R2, `workers.dev`, direct-download,
+FSL + other emitted mirrors only when independently verified. Send `Range: bytes=0-0`; require
+`206`, `Content-Range`, `Content-Length`, `Content-Type`, `Accept-Ranges`, correct range totals +
+filename + extension; read only one output byte, no full pack + no full episode + no rehosting +
+no disk extraction. `Content-Disposition`, `Range`, `HEAD`, `416`, CORS + rendered output + expiry
+remain separate checks. `Content-Length`, `Content-Range`, `Content-Type`, `Content-Disposition`,
+`Accept-Ranges`, `Range`, `HEAD`, `GET`, `OPTIONS`, `206`, `416` are supported by DirectStream
+where applicable. No arbitrary HubCloud HTML pack scan + no source-ordering changes + no invented
+episodes + no `Not reported` alteration.
+
+**No anti-adblock**, ad-gate + obfuscated JS + `homelander`, `FlareSolverr`, `curl_cffi`, TLS
+impersonation, `turnstile`, hardcoded key/proxy/cookie/token, `render_proxy`, `proxy_manager`,
+residential/VPN/proxy bypass, DRM/auth/source restriction bypass. Saved `Referer`, `User-Agent`,
+`Origin`, `Accept`, `Cookie`, `Authorization`, `Range`, other sanitized headers remain encrypted +
+server-side + SSRF + safe redirect + no exposure + no printing when applicable; **Send headers to
+player** conflicts with proxy + can’t make DRM/auth work.
+
+**HTML reads capped `INSPECT_BODY_CAP_BYTES`; per-title + per-episode Add Direct Link + original
+`DirectStream`, `DirectStream Proxy`, `DirectStream Playlist`, `DirectStream ZIP`, TMDB + generated
+artwork + series + episode + ordered output + `Not reported`, 70 release-tag + other explicitly
+present release-tag rendering retained.** Ordinary + unverified + unsupported sources untouched;
+actual renderer + codec + audio + subtitle + HDR + container + rendered output remain separate.
+No app patch.
+
+Inspected `4khdhub.one` sample exposes HubDrive→HubCloud but **not `hubcloud.php`**; no generated
+output; `greenmotors` `/homelander` ad-gate can’t be bypassed. Referenced AGPL `mlmx` isn’t copied;
+MIT licensing + hardcoded proxy/key + piracy can’t be reused. Secure shared `public` read-only +
+private `PUBLIC_SHARED_ADMIN_TOKEN` curating retained; `public` can’t add/edit/delete/re-inspect/
+test/rotate/inject + no shared secret value printed.
+
 ### `.zip` episode matching
 
 ```text

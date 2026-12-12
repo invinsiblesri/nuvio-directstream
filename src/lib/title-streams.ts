@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DuplicateLinkError } from "@/lib/errors";
+import { resolveHubSourceUrl } from "@/lib/hub-source";
 import { addLink } from "@/lib/links";
 import type { Repository } from "@/lib/repository/interface";
 import type { LinkRow, TitleStreamType } from "@/lib/types";
@@ -22,20 +23,30 @@ async function findSavedLink(
   originalUrl: string,
   displayName?: string,
 ): Promise<LinkRow> {
-  const { url, hash } = normalizeUrlForHash(originalUrl);
+  const original = normalizeUrlForHash(originalUrl);
+  const originalHash = original.hash;
+  const sourceUrl = original.url.toString();
 
-  const existing = await repository.findLinkByUrlHash(libraryId, hash);
+  const existing = await repository.findLinkByUrlHash(libraryId, originalHash);
   if (existing) return existing;
 
   try {
     return await addLink(repository, libraryId, {
-      url: url.toString(),
+      url: sourceUrl,
       displayName: displayName ? sanitizeDisplayName(displayName) : undefined,
     });
   } catch (error) {
     if (!(error instanceof DuplicateLinkError)) throw error;
-    const raced = await repository.findLinkByUrlHash(libraryId, hash);
-    if (raced) return raced;
+
+    const originalRace = await repository.findLinkByUrlHash(libraryId, originalHash);
+    if (originalRace) return originalRace;
+
+    // `addLink` checks both original + generated output URLs. Mirror that
+    // duplicate recovery for per-title and per-episode `Add Direct Link`.
+    const resolvedUrl = await resolveHubSourceUrl(sourceUrl);
+    const resolvedHash = normalizeUrlForHash(resolvedUrl).hash;
+    const resolvedRace = await repository.findLinkByUrlHash(libraryId, resolvedHash);
+    if (resolvedRace) return resolvedRace;
     throw error;
   }
 }

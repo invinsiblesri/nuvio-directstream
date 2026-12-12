@@ -6,6 +6,7 @@ import {
   ValidationError,
 } from "@/lib/errors";
 import { headersAad, decryptHeaders, encryptHeaders } from "@/lib/crypto/headers";
+import { resolveHubSourceUrl } from "@/lib/hub-source";
 import { sanitizeRequestHeaders } from "@/lib/headers-policy";
 import { inspectUrl } from "@/lib/inspect";
 import { hostForLog, logInfo, logWarn } from "@/lib/logger";
@@ -46,12 +47,13 @@ export async function addLink(
   libraryId: string,
   input: AddLinkInput,
 ): Promise<LinkRow> {
-  const { url, hash } = normalizeUrlForHash(input.url);
+  const headers = sanitizeRequestHeaders(input.headers);
+  const resolvedUrl = await resolveHubSourceUrl(input.url, headers);
+  const { url, hash } = normalizeUrlForHash(resolvedUrl);
 
   const duplicate = await repository.findLinkByUrlHash(libraryId, hash);
   if (duplicate) throw new DuplicateLinkError();
 
-  const headers = sanitizeRequestHeaders(input.headers);
   const headerCount = Object.keys(headers).length;
 
   if (input.exposeHeaders && headerCount === 0) {
@@ -123,8 +125,8 @@ export async function addOrReuseLink(
   libraryId: string,
   input: AddLinkInput,
 ): Promise<{ link: LinkRow; reused: boolean }> {
-  const { hash } = normalizeUrlForHash(input.url);
-  const existing = await repository.findLinkByUrlHash(libraryId, hash);
+  const originalHash = normalizeUrlForHash(input.url).hash;
+  const existing = await repository.findLinkByUrlHash(libraryId, originalHash);
   if (existing) return { link: existing, reused: true };
 
   try {
@@ -132,8 +134,18 @@ export async function addOrReuseLink(
     return { link, reused: false };
   } catch (error) {
     if (!(error instanceof DuplicateLinkError)) throw error;
-    const raced = await repository.findLinkByUrlHash(libraryId, hash);
-    if (raced) return { link: raced, reused: true };
+
+    // `addLink` may have followed an explicitly exposed HubDrive/HubCloud
+    // source to a generated output. Recover a concurrently saved original or
+    // resolved output using the actual hash that rejected creation.
+    const originalRace = await repository.findLinkByUrlHash(libraryId, originalHash);
+    if (originalRace) return { link: originalRace, reused: true };
+
+    const headers = sanitizeRequestHeaders(input.headers);
+    const resolvedUrl = await resolveHubSourceUrl(input.url, headers);
+    const resolvedHash = normalizeUrlForHash(resolvedUrl).hash;
+    const resolvedRace = await repository.findLinkByUrlHash(libraryId, resolvedHash);
+    if (resolvedRace) return { link: resolvedRace, reused: true };
     throw error;
   }
 }
@@ -219,7 +231,24 @@ export async function updateSavedLink(
   let urlChanged = false;
 
   if (input.url !== undefined) {
-    const { url, hash } = normalizeUrlForHash(input.url);
+    let sourceHeaders: Record<string, string>;
+    if (input.headers === null) {
+      sourceHeaders = {};
+    } else if (input.headers !== undefined) {
+      sourceHeaders = sanitizeRequestHeaders(input.headers);
+    } else {
+      try {
+        sourceHeaders = decryptLinkHeaders(existing);
+      } catch (error) {
+        if (error instanceof HeaderDecryptionError) throw error;
+        throw new HeaderDecryptionError();
+      }
+    }
+
+    // Editing a source uses the same conditional authorized HubDrive/HubCloud
+    // adapter. URL duplicate checks apply to generated output, not ad-gate pages.
+    const resolvedUrl = await resolveHubSourceUrl(input.url, sourceHeaders);
+    const { url, hash } = normalizeUrlForHash(resolvedUrl);
     if (hash !== existing.normalizedUrlHash) {
       const duplicate = await repository.findLinkByUrlHash(libraryId, hash);
       if (duplicate && duplicate.id !== existing.id) throw new DuplicateLinkError();
