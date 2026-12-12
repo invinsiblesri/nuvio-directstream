@@ -60,7 +60,12 @@ function decodeHtml(value: string): string {
 }
 
 function cleanLabel(value: string): string {
-  return decodeHtml(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  return decodeHtml(value.replace(/<[^>]*>/g, " "))
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#0*160;/gi, " ")
+    .replace(/&#x0*a0;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function attr(tag: string, name: string): string {

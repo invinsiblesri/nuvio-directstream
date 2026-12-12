@@ -83,7 +83,9 @@ describe("authorized HubCloud source adapter", () => {
     expect(await resolveHubSourceUrl(`${origin}/file/movie`, {})).toBe(`${origin}/download/movie.mp4`);
   });
 
-  it.each(["Generate", "Download Link", "Download HubCloud", "hubcloud", "hubcloud.php", "Download HubDrive"])(
+  it.each([
+    "Generate", "Download Link", "Download HubCloud", "Download&nbsp;HubCloud", "hubcloud", "hubcloud.php", "Download HubDrive",
+  ])(
     "recognizes safe source-exposed %s HubCloud targets",
     async (label) => {
       source = await startTestServer((request, response) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Link2, Play, ShieldCheck, Sparkles, X } from "lucide-react";
 import { nuvioLinkFor, nuvioReturnUrl, savedLinkIsZip } from "@/lib/nuvio-links";
@@ -61,6 +62,11 @@ function messageFrom(body: ApiErrorBody | null, fallback: string): string {
   if (!body?.error) return fallback;
   const details = body.error.diagnostics?.filter(Boolean).join(" ");
   return [body.error.message ?? fallback, details].filter(Boolean).join(" ");
+}
+
+function nuvioManifestUrl(value: string): string {
+  if (/^nuvio:\/\//i.test(value)) return value;
+  return value.replace(/^https?:\/\//i, "nuvio://");
 }
 
 function validateUrl(raw: string): string | null {
@@ -196,13 +202,42 @@ export function AddonConfigureForm({
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-electric-300">Shared public addon</p>
           <h1 className="mt-3 text-3xl font-semibold text-mist-100">Read-only DirectStream</h1>
           <p className="mt-3 leading-6 text-mist-400">
-            Install the shared read-only catalog in Nuvio. This token can’t add, edit, remove,
-            inspect, rotate, or inject sources. Use your own private generated library for personal
-            additions.
+            This shared catalog contains only owner-curated authorized sources. It can’t add, attach,
+            paste, scrape, edit, remove, inspect, test, inject, or rotate sources; it can’t reveal
+            saved headers. Create your own private generated library for personal additions.
           </p>
+          <p className="mt-3 text-sm leading-6 text-mist-400">
+            Shared sources are limited to original supported output + individually complete per-episode
+            `.zip`; unsupported packs, DRM, separate audio/video, remux/transcode + unauthorized
+            scraping aren’t accepted. Owner-curation uses separate private `PUBLIC_SHARED_ADMIN_TOKEN`,
+            never shared `public`.
+          </p>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <a
+              href={nuvioManifestUrl(PUBLIC_SHARED_MANIFEST_URL)}
+              target="_self"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-electric-400/40 bg-electric-500 px-5 text-sm font-semibold text-ink-950 transition hover:bg-electric-400"
+            >
+              Open in Nuvio <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <Link
+              href="/"
+              target="_self"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/12 px-5 text-sm font-semibold text-mist-100 transition hover:bg-white/5"
+            >
+              Create a private library
+            </Link>
+          </div>
+
           <pre className="mt-5 overflow-x-auto rounded-xl border border-white/10 bg-ink-950/60 p-4 text-sm text-mist-100">
             <code>{PUBLIC_SHARED_MANIFEST_URL}</code>
           </pre>
+          <p className="mt-3 text-xs leading-5 text-mist-500">
+            If Nuvio can’t open `nuvio://`, use the HTTPS manifest URL above or create a private
+            token-scoped `/[token]/manifest.json`; no token-less `/manifest.json`. Actual rendered
+            output, codec/audio/subtitle + provider permission still must work. No rendered claim.
+          </p>
         </section>
       </main>
     );
