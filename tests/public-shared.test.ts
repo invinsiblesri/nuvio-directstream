@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { handleAddonRequest } from "@/lib/addon/handlers";
+import { requireMutableLibrary } from "@/lib/api/auth";
 import { addTitleStreamHandler, createLinkHandler, rotateTokenHandler } from "@/lib/api/handlers";
 import { MemoryRepository } from "@/lib/repository/memory";
 import { PUBLIC_SHARED_TOKEN } from "@/lib/public-shared";
@@ -13,6 +14,14 @@ function publicRequest(url = "https://addon.example/api/links", method = "POST",
       authorization: `Bearer ${PUBLIC_SHARED_TOKEN}`,
       "content-type": "application/json",
     },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function adminRequest(url = "https://addon.example/api/links", method = "POST", body?: unknown): Request {
+  return new Request(url, {
+    method,
+    headers: { authorization: "Bearer admin-secret", "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -45,6 +54,24 @@ describe("shared read-only public addon", () => {
 
     const privateLibrary = await repository.createLibrary(hashToken("private-token"));
     expect(privateLibrary.tokenHash).not.toBe(hashToken(PUBLIC_SHARED_TOKEN));
+  });
+
+  it("lets only separate deployment admin curate shared read-only content", async () => {
+    const repository = new MemoryRepository();
+    const previous = process.env.PUBLIC_SHARED_ADMIN_TOKEN;
+    process.env.PUBLIC_SHARED_ADMIN_TOKEN = "admin-secret";
+    try {
+      const auth = await requireMutableLibrary(adminRequest("https://addon.example/api/links", "GET"), repository);
+      expect(auth.library.tokenHash).toBe(hashToken(PUBLIC_SHARED_TOKEN));
+      expect(auth.library.tokenHash).not.toBe(hashToken("admin-secret"));
+
+      await expect(
+        rotateTokenHandler(adminRequest("https://addon.example/api/library/rotate"), repository),
+      ).rejects.toThrow("shared public token");
+    } finally {
+      if (previous === undefined) delete process.env.PUBLIC_SHARED_ADMIN_TOKEN;
+      else process.env.PUBLIC_SHARED_ADMIN_TOKEN = previous;
+    }
   });
 
   it("rejects public-token mutations and arbitrary source injection at API layer", async () => {

@@ -1,5 +1,5 @@
 import { DatabaseNotConfiguredError, UnauthorizedError } from "@/lib/errors";
-import { isPublicSharedToken } from "@/lib/public-shared";
+import { isPublicSharedToken, PUBLIC_SHARED_TOKEN } from "@/lib/public-shared";
 import { hashToken, safeEqualHex } from "@/lib/token";
 import type { Repository } from "@/lib/repository/interface";
 import type { LibraryRow } from "@/lib/types";
@@ -12,6 +12,21 @@ export interface AuthenticatedLibrary {
   library: LibraryRow;
   token: string;
   source: "header" | "cookie";
+}
+
+async function findOrCreatePublicSharedLibrary(repository: Repository): Promise<LibraryRow> {
+  const sharedDigest = hashToken(PUBLIC_SHARED_TOKEN);
+  let shared = await repository.findLibraryByTokenHash(sharedDigest);
+  if (!shared) {
+    try {
+      shared = await repository.createLibrary(sharedDigest);
+    } catch {
+      // Concurrent first use may have created the shared read-only library.
+      shared = await repository.findLibraryByTokenHash(sharedDigest);
+    }
+  }
+  if (!shared) throw new UnauthorizedError();
+  return shared;
 }
 
 /**
@@ -28,6 +43,12 @@ export async function requireLibrary(
 
   const { token, source } = tokenFromRequest(request);
   if (!token || !source) throw new UnauthorizedError();
+
+  const publicSharedAdminToken = process.env.PUBLIC_SHARED_ADMIN_TOKEN?.trim();
+  if (publicSharedAdminToken && publicSharedAdminToken !== PUBLIC_SHARED_TOKEN && token === publicSharedAdminToken) {
+    const shared = await findOrCreatePublicSharedLibrary(repository);
+    return { library: shared, token, source };
+  }
 
   const digest = hashToken(token);
   const library = await repository.findLibraryByTokenHash(digest);

@@ -29,6 +29,7 @@ import {
 } from "@/lib/repository";
 import type { Repository } from "@/lib/repository/interface";
 import { generateToken, hashToken, safeEqualHex } from "@/lib/token";
+import { PUBLIC_SHARED_TOKEN } from "@/lib/public-shared";
 import { inspectUrl } from "@/lib/inspect";
 import { addTitleStream } from "@/lib/title-streams";
 import { sanitizeRequestHeaders } from "@/lib/headers-policy";
@@ -391,6 +392,10 @@ export async function rotateTokenHandler(
   const repository = repositoryOverride === undefined ? getRepository() : repositoryOverride;
   const auth = await requireMutableLibrary(request, repository);
   assertMutationOrigin(request, auth);
+
+  if (auth.library.tokenHash === hashToken(PUBLIC_SHARED_TOKEN)) {
+    throw new UnauthorizedError("The shared public token cannot be rotated.");
+  }
 
   await enforceRateLimit(repository!, `rotate:${auth.library.id}`, 5, 3600);
 

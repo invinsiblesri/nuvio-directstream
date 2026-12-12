@@ -21,6 +21,8 @@ https://nuvio-directstream.vercel.app/public/manifest.json
 - `public` means **read-only shared access**, not a secret; safe `404`; no token-less `/manifest.json`
 - Shared catalog only; sources aren’t added, injected, edited, removed, re-inspected, or replaced by
   anyone using `public`; `Add Direct Link` is hidden; shared sources are curated separately
+- Deployment owner can curate shared sources with separate private `PUBLIC_SHARED_ADMIN_TOKEN`;
+  `public` can’t access it; value isn’t printed; owner can’t rotate away `public` token
 - No shared private saved-header values; source + header + token secrets aren’t printed; presigned
   source URLs require authorization + aren’t automatically added; expiry + source permission apply
 - Shared rendering uses token-scoped `/public/...`; private users retain own generated
@@ -287,6 +289,7 @@ HEADERS_ENCRYPTION_KEY=
 APP_URL=https://nuvio-directstream.vercel.app
 TMDB_API_TOKEN=
 TMDB_API_KEY=
+PUBLIC_SHARED_ADMIN_TOKEN=   # optional private owner token; not public
 DATABASE_SSL=auto
 PROXY_TIMEOUT_MS=280000
 TEST_DATABASE_URL=
